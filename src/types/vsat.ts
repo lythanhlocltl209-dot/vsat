@@ -1,24 +1,9 @@
-export interface TfItem {
-  label?: string;
-  text: string;
-}
+export interface TfItem { label?: string; text: string }
+export interface McqOption { key: string; text: string }
+export interface MatchCol1Item { id: string; text: string }
+export interface MatchCol2Item { key: string; text: string }
 
-export interface McqOption {
-  key: string;
-  text: string;
-}
-
-export interface MatchCol1Item {
-  id: string;
-  text: string;
-}
-
-export interface MatchCol2Item {
-  key: string;
-  text: string;
-}
-
-export interface BaseQuestion {
+interface BaseQuestion {
   number?: number;
   tag?: string;
   context?: string;
@@ -26,44 +11,20 @@ export interface BaseQuestion {
   explanation?: string;
 }
 
-export interface TfQuestion extends BaseQuestion {
-  type: 'tf';
-  items: TfItem[];
-  answer: boolean[];
-}
-
-export interface McqQuestion extends BaseQuestion {
-  type: 'mcq';
-  options: McqOption[];
-  answer: string;
-}
-
+export interface TfQuestion extends BaseQuestion { type: 'tf'; items: TfItem[]; answer: boolean[] }
+export interface McqQuestion extends BaseQuestion { type: 'mcq'; options: McqOption[]; answer: string }
 export interface MatchQuestion extends BaseQuestion {
   type: 'match';
   col1: MatchCol1Item[];
   col2: MatchCol2Item[];
   answer: Record<string, string>;
 }
-
-export interface ShortQuestion extends BaseQuestion {
-  type: 'short';
-  answer: string | number;
-}
+export interface ShortQuestion extends BaseQuestion { type: 'short'; answer: string | number }
 
 export type VsatQuestion = TfQuestion | McqQuestion | MatchQuestion | ShortQuestion;
-
-export type VsatPartFilter = 'all' | 'tf' | 'mcq' | 'match' | 'short';
+export type VsatPartFilter = 'all' | VsatQuestion['type'];
 export type SourceFilter = 'all' | 'builtin' | 'custom';
-export type StatusFilter = 'all' | 'unattempted' | 'attempted';
 export type ReviewFilter = 'all' | 'incorrect' | 'correct';
-export type ThemeMode = 'system' | 'light' | 'dark';
-export type AdminTab = 'overview' | 'exams' | 'attempts' | 'settings';
-export type ToastTone = 'info' | 'success' | 'warn' | 'error';
-
-export interface ToastMessage {
-  text: string;
-  tone: ToastTone;
-}
 
 export interface RawVsatExam {
   title?: string;
@@ -73,59 +34,17 @@ export interface RawVsatExam {
   questions: VsatQuestion[];
 }
 
-export interface VsatExam {
+export interface VsatExam extends Required<Pick<RawVsatExam, 'title' | 'subtitle' | 'tag' | 'durationMinutes' | 'questions'>> {
   id: string;
   num: string;
   isCustom: boolean;
-  title: string;
-  subtitle: string;
-  tag: string;
-  durationMinutes: number;
   questionCount: number;
   maxScore: number;
-  questions: VsatQuestion[];
   dePage?: number;
   lgPage?: number;
-  hidden?: boolean;
-  hasOverride?: boolean;
 }
 
-export interface ExamOverride {
-  title?: string;
-  subtitle?: string;
-  tag?: string;
-  durationMinutes?: number;
-  questions?: VsatQuestion[];
-  hidden?: boolean;
-}
-
-export interface AppSettings {
-  brandTitle: string;
-  brandSub: string;
-  heroTitle: string;
-  heroDesc: string;
-  driveFolderUrl: string;
-  driveDeId: string;
-  driveLoiGiaiId: string;
-  defaultDurationMinutes: number;
-  allowStudentJsonImport: boolean;
-  allowStudentPdfLinks: boolean;
-  theme: ThemeMode;
-}
-
-export interface AdminAuthConfig {
-  pinHash: string;
-  salt: string;
-  isDefaultPin: boolean;
-  updatedAt: string;
-}
-
-export type QuestionUserAnswer =
-  | Record<string, boolean>
-  | Record<string, string>
-  | string
-  | undefined;
-
+export type QuestionUserAnswer = Record<string, boolean> | Record<string, string> | string | undefined;
 export type UserAnswers = Record<string, QuestionUserAnswer>;
 
 export interface ActiveExamState {
@@ -145,70 +64,18 @@ export interface AttemptRecord {
   totalQ: number;
   elapsedSec: number;
   submittedAt: string;
-  submittedTs?: number;
   answers: UserAnswers;
 }
 
 export type GradeStatus = 'correct' | 'partial' | 'wrong' | 'blank';
-
-export interface TfSubResult {
-  label: string;
-  user: boolean | null;
-  correct: boolean;
-  ok: boolean;
-}
-
-export interface MatchSubResult {
-  user: string;
-  correct: string;
-  ok: boolean;
-}
-
-export interface TfGradeDetail {
-  num: number;
-  type: 'tf';
-  earned: number;
-  maxPts: number;
-  status: GradeStatus;
-  rightSubs: number;
-  subRes: TfSubResult[];
-}
-
-export interface McqGradeDetail {
-  num: number;
-  type: 'mcq';
-  earned: number;
-  maxPts: number;
-  status: GradeStatus;
-  user: string;
-  correct: string;
-}
-
-export interface MatchGradeDetail {
-  num: number;
-  type: 'match';
-  earned: number;
-  maxPts: number;
-  status: GradeStatus;
-  rightSubs: number;
-  subRes: Record<string, MatchSubResult>;
-}
-
-export interface ShortGradeDetail {
-  num: number;
-  type: 'short';
-  earned: number;
-  maxPts: number;
-  status: GradeStatus;
-  user: string;
-  correct: string;
-}
+export interface TfSubResult { label: string; user: boolean | null; correct: boolean; ok: boolean }
+export interface MatchSubResult { user: string; correct: string; ok: boolean }
 
 export type QuestionGradeDetail =
-  | TfGradeDetail
-  | McqGradeDetail
-  | MatchGradeDetail
-  | ShortGradeDetail;
+  | { num: number; type: 'tf'; earned: number; maxPts: number; status: GradeStatus; subRes: TfSubResult[] }
+  | { num: number; type: 'mcq'; earned: number; maxPts: number; status: GradeStatus; user: string; correct: string }
+  | { num: number; type: 'match'; earned: number; maxPts: number; status: GradeStatus; subRes: Record<string, MatchSubResult> }
+  | { num: number; type: 'short'; earned: number; maxPts: number; status: GradeStatus; user: string; correct: string };
 
 export interface GradeResult {
   totalPts: number;
@@ -217,10 +84,6 @@ export interface GradeResult {
   p2Pts: number;
   p3Pts: number;
   p4Pts: number;
-  p1Max: number;
-  p2Max: number;
-  p3Max: number;
-  p4Max: number;
   fullCorrectQs: number;
   details: QuestionGradeDetail[];
 }
@@ -229,13 +92,4 @@ export interface PdfExportOptions {
   studentName: string;
   studentClass: string;
   scope: 'all' | 'incorrect';
-}
-
-export interface BackupPayload {
-  version: number;
-  exportedAt: string;
-  customExams: VsatExam[];
-  examOverrides: Record<string, ExamOverride>;
-  attempts: AttemptRecord[];
-  settings: AppSettings;
 }
