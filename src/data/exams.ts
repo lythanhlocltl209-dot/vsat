@@ -36,11 +36,17 @@ export const VSAT_LG_PAGES: Record<string, number> = {
 const BUILTIN_VSAT_JSON = builtinRaw as unknown as Record<string, RawVsatExam>;
 
 export const BUILTIN_EXAMS: VsatExam[] = Object.keys(BUILTIN_VSAT_JSON)
-  .sort()
+  .sort((a, b) => {
+    const aVsat = a.startsWith('vsat-') ? 0 : 1;
+    const bVsat = b.startsWith('vsat-') ? 0 : 1;
+    if (aVsat !== bVsat) return aVsat - bVsat;
+    return a.localeCompare(b);
+  })
   .map((id, idx) => {
     const num = String(idx + 1).padStart(2, '0');
     const raw = BUILTIN_VSAT_JSON[id];
     const questions = Array.isArray(raw.questions) ? raw.questions : [];
+    const dpMatch = id.match(/^vsat-(\d{2})$/);
     return {
       id,
       num,
@@ -52,8 +58,8 @@ export const BUILTIN_EXAMS: VsatExam[] = Object.keys(BUILTIN_VSAT_JSON)
       questionCount: questions.length,
       maxScore: questions.length * 6,
       questions,
-      dePage: VSAT_DE_PAGES[num],
-      lgPage: VSAT_LG_PAGES[num],
+      dePage: dpMatch ? VSAT_DE_PAGES[dpMatch[1]] : undefined,
+      lgPage: dpMatch ? VSAT_LG_PAGES[dpMatch[1]] : undefined,
     };
   });
 
