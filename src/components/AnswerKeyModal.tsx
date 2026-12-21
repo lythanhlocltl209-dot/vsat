@@ -113,8 +113,11 @@ export function AnswerKeyModal({ exam, onClose, onNotify }: AnswerKeyModalProps)
                 }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <span className="font-extrabold text-[14px]" style={{ color: 'var(--pri)' }}>
-                    Câu {num}
+                  <span
+                    className="font-bold text-[0.92rem]"
+                    style={{ fontFamily: 'var(--font-serif)', color: 'var(--pri)' }}
+                  >
+                    Câu {num}:[LTL]
                   </span>
                   <span className="chip chip-ok">{formatShortAnswerKey(q)}</span>
                 </div>

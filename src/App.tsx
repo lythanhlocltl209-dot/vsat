@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { BUILTIN_EXAMS, normalizeExamJson } from './data/exams';
-import { WM_TILE_URL, WM_URL } from './data/watermarks';
+import { WM_EMBLEM_URL, WM_TILE_URL, WM_URL } from './data/watermarks';
+import { useHeaderScrollState, useScrollRevealFallback } from './hooks/useUiMotion';
 import {
   clearAdminSession,
   ensureAdminConfig,
@@ -124,10 +125,14 @@ export default function App() {
     [allExams, isAdmin]
   );
 
-  // Inject Song Ngư LTL watermark CSS variables once
+  useHeaderScrollState();
+  useScrollRevealFallback(`${route}-${sourceFilter}-${statusFilter}-${searchQuery}`);
+
+  // Inject Song Ngư LTL watermark & emblem CSS variables once
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--wm-url', `url('${WM_URL}')`);
+    root.style.setProperty('--wm-emblem-url', `url('${WM_EMBLEM_URL}')`);
     root.style.setProperty('--wm-tile-url', `url('${WM_TILE_URL}')`);
   }, []);
 

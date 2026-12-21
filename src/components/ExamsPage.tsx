@@ -11,11 +11,12 @@ import {
   List,
   Pencil,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { WM_EMBLEM_URL } from '../data/watermarks';
+import { usePointerSpotlight } from '../hooks/useUiMotion';
 import type {
   AppSettings,
   AttemptRecord,
@@ -48,6 +49,165 @@ interface ExamsPageProps {
   onToggleHideExam: (examId: string) => void;
 }
 
+interface ExamCardProps {
+  exam: VsatExam;
+  st?: { count: number; bestScore: number; bestMax: number; lastAttempt: AttemptRecord };
+  isAdmin: boolean;
+  onStartExam: (examId: string) => void;
+  onInspectExam: (exam: VsatExam) => void;
+  onEditExam: (exam: VsatExam) => void;
+  onToggleHideExam: (examId: string) => void;
+  onDeleteCustom: (examId: string) => void;
+}
+
+function ExamCard({
+  exam,
+  st,
+  isAdmin,
+  onStartExam,
+  onInspectExam,
+  onEditExam,
+  onToggleHideExam,
+  onDeleteCustom,
+}: ExamCardProps) {
+  const cardRef = useRef<HTMLElement | null>(null);
+  usePointerSpotlight(cardRef);
+
+  const bestPct = st ? formatPercent(st.bestScore, st.bestMax) : 0;
+  const tier = st ? getMasteryTier(st.bestScore, st.bestMax) : null;
+  const progressFillClass =
+    bestPct >= 85 ? 'is-ok' : bestPct >= 70 ? '' : bestPct >= 50 ? 'is-warn' : 'is-bad';
+
+  return (
+    <article
+      ref={cardRef}
+      data-reveal
+      className={`exam-card ${exam.hidden ? 'is-hidden' : ''} ${
+        st && bestPct >= 85 ? 'is-mastered' : ''
+      }`}
+    >
+      <div className="card-top">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className={`chip ${exam.isCustom ? 'chip-cyan' : 'chip-blue'}`}>
+            {exam.isCustom ? exam.tag || 'JSON' : exam.tag}
+          </span>
+          {exam.hidden && (
+            <span className="chip chip-warn">
+              <EyeOff size={11} aria-hidden="true" /> Đang ẩn
+            </span>
+          )}
+          {exam.hasOverride && !exam.isCustom && (
+            <span className="chip chip-teal">Đã sửa</span>
+          )}
+        </div>
+        <span className="exam-num-badge">
+          {exam.isCustom ? 'JSON' : `Đề ${exam.num}`}
+        </span>
+      </div>
+
+      <div>
+        <h2 className="exam-title">{exam.title}</h2>
+        <p className="exam-sub">{exam.subtitle}</p>
+      </div>
+
+      <div className="exam-meta">
+        <span className="meta-item">
+          <Clock size={14} aria-hidden="true" /> {exam.durationMinutes} phút
+        </span>
+        <span className="meta-item">
+          <List size={14} aria-hidden="true" /> {exam.questionCount} câu · {exam.maxScore}đ
+        </span>
+      </div>
+
+      {/* Progress / Score Bar */}
+      <div className="exam-progress-box">
+        <div className="exam-progress-head">
+          <span style={{ color: st ? 'var(--tx-2)' : 'var(--mu)' }}>
+            {st ? `Cao nhất · ${st.count} lượt làm` : 'Chưa luyện tập'}
+          </span>
+          {st && tier ? (
+            <span className="tabular-nums" style={{ color: tier.color }}>
+              {st.bestScore}/{st.bestMax}đ ({bestPct}%)
+            </span>
+          ) : (
+            <span style={{ color: 'var(--mu)' }}>0%</span>
+          )}
+        </div>
+        <div className="progress-track">
+          <div
+            className={`progress-fill ${st ? progressFillClass : ''}`}
+            style={{ width: `${st ? Math.max(4, bestPct) : 0}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="card-actions">
+        <button
+          type="button"
+          className={`btn flex-1 min-h-[44px] ${st ? 'btn-brand' : 'btn-primary'}`}
+          onClick={() => onStartExam(exam.id)}
+        >
+          {st ? 'Luyện lại đề này' : 'Làm bài ngay'}
+          <ArrowRight size={15} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Admin quick controls */}
+      {isAdmin && (
+        <div className="card-admin-bar" aria-label={`Thao tác quản trị ${exam.title}`}>
+          <span className="text-[0.68rem] font-bold uppercase tracking-wide" style={{ color: 'var(--warn)' }}>
+            Admin
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm"
+              onClick={() => onInspectExam(exam)}
+              title="Xem đáp án & lời giải"
+              aria-label={`Xem đáp án ${exam.title}`}
+            >
+              <KeyRound size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm"
+              onClick={() => onEditExam(exam)}
+              title="Chỉnh sửa đề"
+              aria-label={`Chỉnh sửa ${exam.title}`}
+            >
+              <Pencil size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn-sm"
+              onClick={() => onToggleHideExam(exam.id)}
+              title={exam.hidden ? 'Hiện đề cho học sinh' : 'Ẩn đề khỏi học sinh'}
+              aria-label={exam.hidden ? `Hiện ${exam.title}` : `Ẩn ${exam.title}`}
+            >
+              {exam.hidden ? (
+                <Eye size={14} aria-hidden="true" />
+              ) : (
+                <EyeOff size={14} aria-hidden="true" />
+              )}
+            </button>
+            {exam.isCustom && (
+              <button
+                type="button"
+                className="icon-btn icon-btn-sm danger"
+                onClick={() => onDeleteCustom(exam.id)}
+                title="Xóa đề JSON"
+                aria-label={`Xóa ${exam.title}`}
+              >
+                <Trash2 size={14} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
 export function ExamsPage({
   exams,
   attempts,
@@ -69,6 +229,9 @@ export function ExamsPage({
   onToggleHideExam,
 }: ExamsPageProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const heroRef = useRef<HTMLDivElement | null>(null);
+  usePointerSpotlight(heroRef);
+
   const canImport = isAdmin || settings.allowStudentJsonImport;
   const canShowPdf = isAdmin || settings.allowStudentPdfLinks;
   const driveUrl = safeHttpUrl(settings.driveFolderUrl);
@@ -146,24 +309,30 @@ export function ExamsPage({
 
   return (
     <main className="container">
-      {/* Vivid Split Hero + Practice Progress Hub */}
+      {/* Astryx Butter Split Hero + Warm-White Progress Hub */}
       <section className="hero-grid" aria-label="Tổng quan phòng luyện đề">
-        <div className="hero-banner">
-          <div>
-            <div className="hero-eyebrow">
-              <Sparkles size={14} aria-hidden="true" />
+        <div ref={heroRef} className="hero-banner anim-enter">
+          {/* Scroll-linked Song Ngư LTL watermark medallion */}
+          <div className="hero-medallion hero-medallion-spin" aria-hidden="true">
+            <div className="hero-medallion-ring" />
+            <img src={WM_EMBLEM_URL} alt="" />
+          </div>
+
+          <div className="hero-content">
+            <div className="hero-kicker">
+              <span className="hero-kicker-rule" aria-hidden="true" />
               <span>Cấu trúc mới 2027 · Thang điểm 150</span>
             </div>
             <h1 className="hero-title">{settings.heroTitle}</h1>
             <p className="hero-desc">{settings.heroDesc}</p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 relative z-[1]">
             <div className="hero-actions">
               {nextRecommended && (
                 <button
                   type="button"
-                  className="btn btn-white"
+                  className="btn btn-hero-primary"
                   onClick={() => onStartExam(nextRecommended.id)}
                 >
                   {examStatsMap.has(nextRecommended.id)
@@ -176,7 +345,7 @@ export function ExamsPage({
               {canImport ? (
                 <button
                   type="button"
-                  className="btn btn-ghost-light"
+                  className="btn btn-hero-ghost"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload size={15} aria-hidden="true" /> Nhập file JSON
@@ -184,7 +353,7 @@ export function ExamsPage({
               ) : (
                 <button
                   type="button"
-                  className="btn btn-ghost-light"
+                  className="btn btn-hero-ghost"
                   onClick={() => onNavigate('/history')}
                 >
                   <Award size={15} aria-hidden="true" /> Xem lịch sử ({attempts.length})
@@ -200,13 +369,14 @@ export function ExamsPage({
                 <List size={14} aria-hidden="true" /> {totalQuestions} câu hỏi tuyển chọn
               </span>
               <span className="hero-meta-item">
-                <Clock size={14} aria-hidden="true" /> {settings.defaultDurationMinutes} phút / đề · Lưu tiến độ tự động
+                <Clock size={14} aria-hidden="true" /> {settings.defaultDurationMinutes} phút / đề
               </span>
+              <span className="hero-sig">{settings.brandSub}</span>
             </div>
           </div>
         </div>
 
-        <aside className="progress-hub" aria-label="Tiến độ luyện tập của bạn">
+        <aside className="progress-hub anim-enter anim-delay-1" aria-label="Tiến độ luyện tập của bạn">
           <div className="hub-header">
             <div>
               <h2 className="hub-title">Tiến độ luyện tập</h2>
@@ -231,11 +401,11 @@ export function ExamsPage({
             <ScoreRing
               value={practicedCount}
               max={Math.max(1, visibleCatalog.length)}
-              size={104}
-              strokeWidth={9}
+              size={108}
+              strokeWidth={10}
               primaryText={`${practicedCount}/${visibleCatalog.length}`}
               secondaryText="đề đã làm"
-              color={practicedCount > 0 ? 'var(--ok-solid)' : 'var(--brand)'}
+              color={practicedCount > 0 ? 'var(--ok-solid)' : 'var(--pri-solid)'}
               ariaLabel={`Đã luyện ${practicedCount} trên tổng số ${visibleCatalog.length} đề`}
             />
 
@@ -261,10 +431,10 @@ export function ExamsPage({
 
           <div className="hub-spark">
             <div className="min-w-0">
-              <div className="text-[11.5px] font-bold" style={{ color: 'var(--tx-2)' }}>
+              <div className="text-[0.74rem] font-bold" style={{ color: 'var(--tx-2)' }}>
                 Xu hướng gần đây
               </div>
-              <div className="text-[11.5px]" style={{ color: 'var(--mu)' }}>
+              <div className="text-[0.72rem]" style={{ color: 'var(--mu)' }}>
                 {attempts.length > 0 ? `${Math.min(8, attempts.length)} lượt nộp mới nhất` : 'Chưa có lượt nộp'}
               </div>
             </div>
@@ -274,7 +444,7 @@ export function ExamsPage({
       </section>
 
       {/* Search & Filter Bar */}
-      <div className="toolbar-panel">
+      <div className="toolbar-panel anim-enter anim-delay-2">
         <div className="search-wrap">
           <Search size={16} className="search-icon" aria-hidden="true" />
           <input
@@ -361,7 +531,7 @@ export function ExamsPage({
       </div>
 
       {/* Status Filter Row */}
-      <div className="filter-subrow">
+      <div className="filter-subrow anim-enter anim-delay-3">
         <div className="chip-row" role="group" aria-label="Lọc theo trạng thái làm bài">
           <button
             type="button"
@@ -412,166 +582,47 @@ export function ExamsPage({
         </div>
       ) : (
         <section className="exam-grid" aria-label="Danh sách đề thi V-SAT">
-          {filtered.map((exam) => {
-            const st = examStatsMap.get(exam.id);
-            const bestPct = st ? formatPercent(st.bestScore, st.bestMax) : 0;
-            const tier = st ? getMasteryTier(st.bestScore, st.bestMax) : null;
-            const progressFillClass =
-              bestPct >= 85 ? 'is-ok' : bestPct >= 70 ? '' : bestPct >= 50 ? 'is-warn' : 'is-bad';
-
-            return (
-              <article
-                key={exam.id}
-                className={`exam-card ${exam.hidden ? 'is-hidden' : ''} ${
-                  st && bestPct >= 85 ? 'is-mastered' : ''
-                }`}
-              >
-                <div className="card-top">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={`chip ${exam.isCustom ? 'chip-cyan' : 'chip-blue'}`}>
-                      {exam.isCustom ? exam.tag || 'JSON' : exam.tag}
-                    </span>
-                    {exam.hidden && (
-                      <span className="chip chip-warn">
-                        <EyeOff size={11} aria-hidden="true" /> Đang ẩn
-                      </span>
-                    )}
-                    {exam.hasOverride && !exam.isCustom && (
-                      <span className="chip chip-teal">Đã sửa</span>
-                    )}
-                  </div>
-                  <span className="exam-num-badge">
-                    {exam.isCustom ? 'JSON' : `Đề ${exam.num}`}
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="exam-title">{exam.title}</h2>
-                  <p className="exam-sub">{exam.subtitle}</p>
-                </div>
-
-                <div className="exam-meta">
-                  <span className="meta-item">
-                    <Clock size={14} aria-hidden="true" /> {exam.durationMinutes} phút
-                  </span>
-                  <span className="meta-item">
-                    <List size={14} aria-hidden="true" /> {exam.questionCount} câu · {exam.maxScore}đ
-                  </span>
-                </div>
-
-                {/* Progress / Score Bar */}
-                <div className="exam-progress-box">
-                  <div className="exam-progress-head">
-                    <span style={{ color: st ? 'var(--tx-2)' : 'var(--mu)' }}>
-                      {st ? `Cao nhất · ${st.count} lượt làm` : 'Chưa luyện tập'}
-                    </span>
-                    {st && tier ? (
-                      <span className="tabular-nums" style={{ color: tier.color }}>
-                        {st.bestScore}/{st.bestMax}đ ({bestPct}%)
-                      </span>
-                    ) : (
-                      <span style={{ color: 'var(--mu)' }}>0%</span>
-                    )}
-                  </div>
-                  <div className="progress-track">
-                    <div
-                      className={`progress-fill ${st ? progressFillClass : ''}`}
-                      style={{ width: `${st ? Math.max(4, bestPct) : 0}%` }}
-                    />
-                  </div>
-                </div>
-
-                <div className="card-actions">
-                  <button
-                    type="button"
-                    className={`btn flex-1 min-h-[44px] ${st ? 'btn-brand' : 'btn-primary'}`}
-                    onClick={() => onStartExam(exam.id)}
-                  >
-                    {st ? 'Luyện lại đề này' : 'Làm bài ngay'}
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </button>
-                </div>
-
-                {/* Admin quick controls */}
-                {isAdmin && (
-                  <div className="card-admin-bar" aria-label={`Thao tác quản trị ${exam.title}`}>
-                    <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: 'var(--warn)' }}>
-                      Admin
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-sm"
-                        onClick={() => onInspectExam(exam)}
-                        title="Xem đáp án & lời giải"
-                        aria-label={`Xem đáp án ${exam.title}`}
-                      >
-                        <KeyRound size={14} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-sm"
-                        onClick={() => onEditExam(exam)}
-                        title="Chỉnh sửa đề"
-                        aria-label={`Chỉnh sửa ${exam.title}`}
-                      >
-                        <Pencil size={14} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-sm"
-                        onClick={() => onToggleHideExam(exam.id)}
-                        title={exam.hidden ? 'Hiện đề cho học sinh' : 'Ẩn đề khỏi học sinh'}
-                        aria-label={exam.hidden ? `Hiện ${exam.title}` : `Ẩn ${exam.title}`}
-                      >
-                        {exam.hidden ? (
-                          <Eye size={14} aria-hidden="true" />
-                        ) : (
-                          <EyeOff size={14} aria-hidden="true" />
-                        )}
-                      </button>
-                      {exam.isCustom && (
-                        <button
-                          type="button"
-                          className="icon-btn icon-btn-sm danger"
-                          onClick={() => onDeleteCustom(exam.id)}
-                          title="Xóa đề JSON"
-                          aria-label={`Xóa ${exam.title}`}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </article>
-            );
-          })}
+          {filtered.map((exam) => (
+            <ExamCard
+              key={exam.id}
+              exam={exam}
+              st={examStatsMap.get(exam.id)}
+              isAdmin={isAdmin}
+              onStartExam={onStartExam}
+              onInspectExam={onInspectExam}
+              onEditExam={onEditExam}
+              onToggleHideExam={onToggleHideExam}
+              onDeleteCustom={onDeleteCustom}
+            />
+          ))}
         </section>
       )}
 
       {/* Visual 150-Point Scoring Structure Guide */}
-      <section className="score-guide-wrap" aria-label="Cấu trúc tính điểm V-SAT 150 điểm">
+      <section data-reveal className="score-guide-wrap" aria-label="Cấu trúc tính điểm V-SAT 150 điểm">
         <div className="score-guide-head">
-          <h2 className="m-0 text-[16px] font-extrabold" style={{ color: 'var(--tx)' }}>
+          <h2
+            className="m-0 text-[1.06rem] font-bold"
+            style={{ fontFamily: 'var(--font-display)', color: 'var(--pri)' }}
+          >
             Cấu trúc đề &amp; Thang điểm V-SAT 2027
           </h2>
-          <span className="text-[12.5px] font-bold" style={{ color: 'var(--pri)' }}>
+          <span className="text-[0.8rem] font-bold" style={{ color: 'var(--brand-aa)' }}>
             Tổng 25 câu · 150 điểm · 90 phút
           </span>
         </div>
 
         <div className="score-dist-bar" aria-hidden="true">
-          <div className="score-dist-seg" style={{ flex: 54, background: 'var(--pri-solid)' }} title="Phần I: 54đ" />
-          <div className="score-dist-seg" style={{ flex: 36, background: 'var(--brand)' }} title="Phần II: 36đ" />
+          <div className="score-dist-seg" style={{ flex: 54, background: 'var(--pri-light)' }} title="Phần I: 54đ" />
+          <div className="score-dist-seg" style={{ flex: 36, background: 'var(--pri-solid)' }} title="Phần II: 36đ" />
           <div className="score-dist-seg" style={{ flex: 30, background: 'var(--teal)' }} title="Phần III: 30đ" />
-          <div className="score-dist-seg" style={{ flex: 30, background: 'var(--warn-solid)' }} title="Phần IV: 30đ" />
+          <div className="score-dist-seg" style={{ flex: 30, background: 'var(--butter)' }} title="Phần IV: 30đ" />
         </div>
 
         <div className="score-guide">
           <div className="sg-item">
             <div className="sg-title">
-              <span className="sg-dot" style={{ background: 'var(--pri-solid)' }} />
+              <span className="sg-dot" style={{ background: 'var(--pri-light)' }} />
               Phần I · Đúng / Sai
             </div>
             <div className="sg-pts">Câu 1–9 · Tối đa 54 điểm (36%)</div>
@@ -579,7 +630,7 @@ export function ExamsPage({
           </div>
           <div className="sg-item">
             <div className="sg-title">
-              <span className="sg-dot" style={{ background: 'var(--brand)' }} />
+              <span className="sg-dot" style={{ background: 'var(--pri-solid)' }} />
               Phần II · Trắc nghiệm
             </div>
             <div className="sg-pts">Câu 10–15 · Tối đa 36 điểm (24%)</div>
@@ -595,7 +646,7 @@ export function ExamsPage({
           </div>
           <div className="sg-item">
             <div className="sg-title">
-              <span className="sg-dot" style={{ background: 'var(--warn-solid)' }} />
+              <span className="sg-dot" style={{ background: 'var(--butter-rich)' }} />
               Phần IV · Trả lời ngắn
             </div>
             <div className="sg-pts">Câu 21–25 · Tối đa 30 điểm (20%)</div>

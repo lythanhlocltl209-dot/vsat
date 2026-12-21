@@ -187,7 +187,8 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
       >
         <defs>
           <linearGradient id="vsatTrendFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.28" />
+            <stop offset="0%" stopColor="var(--butter)" stopOpacity="0.34" />
+            <stop offset="65%" stopColor="var(--brand)" stopOpacity="0.14" />
             <stop offset="100%" stopColor="var(--brand)" stopOpacity="0.02" />
           </linearGradient>
         </defs>
@@ -222,7 +223,7 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
         <path
           d={linePath}
           fill="none"
-          stroke="var(--pri-solid)"
+          stroke="var(--pri)"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -233,10 +234,10 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
             <circle
               cx={c.x}
               cy={c.y}
-              r="5"
-              fill="var(--surface)"
-              stroke="var(--pri-solid)"
-              strokeWidth="2.5"
+              r="5.5"
+              fill="var(--butter)"
+              stroke="var(--pri)"
+              strokeWidth="2.4"
             >
               <title>
                 {c.label}: {c.score}/{c.maxScore}đ ({c.pct}%)

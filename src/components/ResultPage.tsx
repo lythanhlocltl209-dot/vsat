@@ -7,6 +7,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
+import { WM_URL } from '../data/watermarks';
 import { formatPercent, formatTime, getMasteryTier, gradeVsat } from '../utils/grader';
 import {
   loadStudentMeta,
@@ -22,7 +23,6 @@ import type {
   VsatExam,
 } from '../types/vsat';
 import { ModalDialog } from './ModalDialog';
-import { PiscesIcon } from './PiscesIcon';
 import { QuestionCard } from './QuestionCard';
 import { ScoreRing } from './ScoreCharts';
 
@@ -47,6 +47,7 @@ export function ResultPage({
 }: ResultPageProps) {
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
   const [showPdfModal, setShowPdfModal] = useState(false);
+  const [ruledLines, setRuledLines] = useState(false);
   const [pdfOptions, setPdfOptions] = useState<PdfExportOptions>(() => {
     const saved = loadStudentMeta();
     return {
@@ -113,10 +114,10 @@ export function ResultPage({
   const tier = getMasteryTier(graded.totalPts, graded.maxScore);
 
   const partBreakdown = [
-    { label: 'Phần I · Đúng / Sai', pts: graded.p1Pts, max: graded.p1Max, color: 'var(--pri-solid)' },
-    { label: 'Phần II · Trắc nghiệm', pts: graded.p2Pts, max: graded.p2Max, color: 'var(--brand)' },
+    { label: 'Phần I · Đúng / Sai', pts: graded.p1Pts, max: graded.p1Max, color: 'var(--pri-light)' },
+    { label: 'Phần II · Trắc nghiệm', pts: graded.p2Pts, max: graded.p2Max, color: 'var(--pri-solid)' },
     { label: 'Phần III · Ghép cột', pts: graded.p3Pts, max: graded.p3Max, color: 'var(--teal)' },
-    { label: 'Phần IV · Trả lời ngắn', pts: graded.p4Pts, max: graded.p4Max, color: 'var(--warn-solid)' },
+    { label: 'Phần IV · Trả lời ngắn', pts: graded.p4Pts, max: graded.p4Max, color: 'var(--butter-rich)' },
   ].filter((p) => p.max > 0);
 
   const activeFilter: ReviewFilter = isPrinting
@@ -156,7 +157,8 @@ export function ResultPage({
           .replace(/[^a-zA-Z0-9]+/g, '-')
           .replace(/^-|-$/g, '')}`
       : '';
-    document.title = `KetQua_VSAT2027_${safeExamCode}${safeName}_${graded.totalPts}-${graded.maxScore}d`;
+    const suffix = ruledLines ? '_CachDong' : '';
+    document.title = `KetQua_VSAT2027_${safeExamCode}${safeName}_${graded.totalPts}-${graded.maxScore}d${suffix}`;
 
     const restoreTitle = () => {
       document.title = prevTitle;
@@ -165,7 +167,7 @@ export function ResultPage({
     };
     window.addEventListener('afterprint', restoreTitle);
 
-    onNotify('Đang mở hộp thoại xuất PDF…');
+    onNotify('Đang mở hộp thoại xuất PDF chuẩn LTL…');
     requestAnimationFrame(() => {
       setTimeout(() => {
         window.print();
@@ -179,74 +181,73 @@ export function ResultPage({
 
   return (
     <main className="container">
-      {/* Formal A4 Print-Only Report Header */}
+      {/* Print-Only Centered Song Ngư LTL Watermark (opacity ~17% in source PNG) */}
+      <div className="print-only print-watermark" aria-hidden="true">
+        <img src={WM_URL} alt="" />
+      </div>
+
+      {/* Print-Only LTL Single-Rule Running Header (LTL SKILL §3) */}
+      <header className="print-only print-running-header" aria-hidden="true">
+        <span className="print-rh-left">
+          ▸ {exam.title} — Toán V-SAT 2027
+        </span>
+        <span className="print-rh-right">{settings.brandSub}</span>
+      </header>
+
+      {/* Formal A4 Print-Only Report Header Block */}
       <section className="print-only print-header" aria-hidden="true">
-        <div className="print-header-top">
-          <div className="print-brand">
-            <span className="print-brand-mark">
-              <PiscesIcon size={18} />
-            </span>
-            <div>
-              <div
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontWeight: 700,
-                  fontSize: '15px',
-                  color: '#0b4aa2',
-                }}
-              >
-                PHIẾU KẾT QUẢ &amp; CHI TIẾT BÀI LÀM V-SAT 2027 TOÁN
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#0284c7', fontWeight: 600 }}>
-                Hệ thống luyện đề trực tuyến · {settings.brandSub}
-              </div>
+        <div className="print-header-cols">
+          <div>
+            <div style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+              HỆ THỐNG LUYỆN ĐỀ V-SAT 2027
+            </div>
+            <div style={{ fontWeight: 700, color: '#0079bc' }}>{settings.brandSub}</div>
+            <div style={{ fontWeight: 700 }}>
+              {exam.isCustom ? 'ĐỀ TỰ CHỌN JSON' : `ĐỀ LUYỆN TẬP SỐ ${exam.num}`}
+            </div>
+            <div style={{ fontStyle: 'italic', color: '#334155', fontSize: '9pt' }}>
+              (Bài làm gồm {visibleItems.length} câu{ruledLines ? ' · Bản cách dòng' : ''})
             </div>
           </div>
-
-          <div className="print-score-box">
-            <div style={{ fontSize: '10.5px', color: '#475569', fontWeight: 700 }}>
-              TỔNG ĐIỂM ({pct}%)
+          <div>
+            <div style={{ fontWeight: 700, textTransform: 'uppercase' }}>
+              PHIẾU KẾT QUẢ &amp; CHI TIẾT BÀI LÀM
             </div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0b4aa2', lineHeight: 1.1 }}>
-              {graded.totalPts}{' '}
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                / {graded.maxScore}đ
-              </span>
+            <div style={{ color: '#0079bc', fontWeight: 600 }}>Ngày nộp: {attempt.submittedAt}</div>
+            <div style={{ fontWeight: 700 }}>Môn : Toán (Thang {graded.maxScore} điểm)</div>
+            <div style={{ fontStyle: 'italic', color: '#334155', fontSize: '9pt' }}>
+              Thời gian làm bài: {formatTime(attempt.elapsedSec)}
             </div>
           </div>
         </div>
 
-        <div className="print-meta-grid">
-          <div>
-            <strong>Đề thi:</strong> {exam.title}
+        <div className="print-meta-strip">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px' }}>
+            {pdfOptions.studentName.trim() && (
+              <span>
+                <strong>Họ và tên:</strong> {pdfOptions.studentName.trim()}
+              </span>
+            )}
+            {pdfOptions.studentClass.trim() && (
+              <span>
+                <strong>Lớp / Trường:</strong> {pdfOptions.studentClass.trim()}
+              </span>
+            )}
+            <span>
+              <strong>Hoàn hảo:</strong> {graded.fullCorrectQs}/{qs.length} câu
+              {pdfOptions.scope === 'incorrect' ? ' (Chỉ in câu sai & trống)' : ''}
+            </span>
           </div>
-          <div>
-            <strong>Ngày giờ nộp:</strong> {attempt.submittedAt}
-          </div>
-          {pdfOptions.studentName.trim() && (
-            <div>
-              <strong>Họ và tên:</strong> {pdfOptions.studentName.trim()}
-            </div>
-          )}
-          {pdfOptions.studentClass.trim() && (
-            <div>
-              <strong>Lớp / Trường:</strong> {pdfOptions.studentClass.trim()}
-            </div>
-          )}
-          <div>
-            <strong>Thời gian làm bài:</strong> {formatTime(attempt.elapsedSec)}
-          </div>
-          <div>
-            <strong>Số câu đạt điểm tối đa:</strong> {graded.fullCorrectQs}/{qs.length} câu
-            {pdfOptions.scope === 'incorrect' ? ' (Đang in: Câu sai & bỏ trống)' : ''}
+          <div className="print-score-highlight">
+            {graded.totalPts}/{graded.maxScore} điểm ({pct}%)
           </div>
         </div>
 
         <div className="print-breakdown">
           {partBreakdown.map((p) => (
             <div key={p.label} className="print-bd-item">
-              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{p.label}</div>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#0b4aa2' }}>
+              <div style={{ fontSize: '8.2pt', color: '#334155', fontWeight: 600 }}>{p.label}</div>
+              <div style={{ fontSize: '10.5pt', fontWeight: 700, color: '#003d8e' }}>
                 {p.pts}/{p.max}đ
               </div>
             </div>
@@ -255,11 +256,11 @@ export function ResultPage({
       </section>
 
       {/* Screen Result Hero with SVG Ring & 4-Part Breakdown Bars */}
-      <section className="result-hero no-print">
+      <section className="result-hero anim-enter no-print">
         <ScoreRing
           value={graded.totalPts}
           max={graded.maxScore}
-          size={128}
+          size={130}
           strokeWidth={11}
           primaryText={`${graded.totalPts}`}
           secondaryText={`/ ${graded.maxScore}đ · ${pct}%`}
@@ -270,14 +271,21 @@ export function ResultPage({
         <div className="w-full min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5 justify-center md:justify-start">
             <span className={`chip ${tier.chipClass}`}>{tier.label}</span>
-            <span className="chip chip-neutral">
+            <span className="chip chip-butter">
               Hoàn hảo {graded.fullCorrectQs}/{qs.length} câu
             </span>
           </div>
-          <h1 className="m-0 mb-1 text-[21px] sm:text-[23px] font-extrabold" style={{ color: 'var(--tx)' }}>
+          <h1
+            className="m-0 mb-1 font-bold"
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(1.28rem, 1.05rem + 0.8vw, 1.62rem)',
+              color: 'var(--pri)',
+            }}
+          >
             {exam.title}
           </h1>
-          <div className="text-[13px]" style={{ color: 'var(--mu)' }}>
+          <div className="text-[0.82rem]" style={{ color: 'var(--mu)' }}>
             Thời gian: <strong>{formatTime(attempt.elapsedSec)}</strong> · Nộp lúc {attempt.submittedAt}
           </div>
 
@@ -382,16 +390,20 @@ export function ResultPage({
                 userAnswer={attempt.answers[qNum]}
                 gradeDetail={item.detail}
                 prevContext={effectivePrevContext}
+                showSolutionLines={ruledLines}
               />
             );
           })
         )}
       </div>
 
-      <div className="print-only print-footer-note" aria-hidden="true">
-        <span>{settings.brandSub} · Luyện đề V-SAT 2027 Toán</span>
-        <span>Xuất từ kết quả chấm tự động thang điểm {graded.maxScore}</span>
-      </div>
+      {/* Print-Only LTL Footer (LTL SKILL §3) */}
+      <footer className="print-only print-footer-note" aria-hidden="true">
+        <span className="print-ft-left">{settings.brandSub}</span>
+        <span className="print-ft-right">
+          V-SAT 2027 Toán · Thang {graded.maxScore} điểm
+        </span>
+      </footer>
 
       {/* Native PDF Export Options Dialog */}
       <ModalDialog
@@ -402,10 +414,10 @@ export function ResultPage({
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
             <h1 id="pdf-modal-title" className="dialog-title">
-              Xuất kết quả &amp; bài làm ra PDF
+              Xuất PDF chuẩn LTL
             </h1>
-            <p className="m-0 text-[13px]" style={{ color: 'var(--mu)' }}>
-              Tạo bản in A4 có đầy đủ điểm 4 phần, đáp án chuẩn và công thức KaTeX sắc nét.
+            <p className="m-0 text-[0.82rem]" style={{ color: 'var(--mu)' }}>
+              Bản in A4 có watermark Song Ngư LTL mờ 17%, bảng trong suốt viền <code>#A0E9F8</code>, công thức KaTeX và chữ <code>Noto Serif</code>.
             </p>
           </div>
           <button
@@ -473,10 +485,29 @@ export function ResultPage({
             </div>
           </div>
 
+          <label
+            className="flex items-start gap-2.5 p-3 rounded-xl cursor-pointer text-[0.83rem]"
+            style={{
+              background: 'var(--surface-2)',
+              border: '1px solid var(--ltl-bd)',
+              color: 'var(--tx-2)',
+            }}
+          >
+            <input
+              type="checkbox"
+              className="switch-input mt-0.5"
+              checked={ruledLines}
+              onChange={(e) => setRuledLines(e.target.checked)}
+            />
+            <span>
+              <strong style={{ color: 'var(--pri)' }}>Bản PDF cách dòng LTL:</strong> chèn nhãn <em>Lời giải:</em> và 6 dòng kẻ ngang <code>#90DDF2</code> (8,5mm) bên dưới mỗi câu để học sinh tự trình bày.
+            </span>
+          </label>
+
           <div className="alert-box info">
             <span>
               Trong cửa sổ in, hãy chọn <strong>Lưu dưới dạng PDF (Save as PDF)</strong> và bật{' '}
-              <strong>Đồ họa nền (Background graphics)</strong> để giữ nguyên màu đánh dấu đúng/sai.
+              <strong>Đồ họa nền (Background graphics)</strong> để hiện rõ watermark Song Ngư LTL và màu tiêu đề bảng.
             </span>
           </div>
         </div>

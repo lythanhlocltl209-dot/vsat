@@ -18,6 +18,7 @@ interface QuestionCardProps {
   gradeDetail?: QuestionGradeDetail | null;
   prevContext?: string | null;
   revealAnswer?: boolean;
+  showSolutionLines?: boolean;
   onSetTf?: (qNum: string, subIndex: string, val: boolean) => void;
   onSetMcq?: (qNum: string, val: string) => void;
   onSetMatch?: (qNum: string, col1Id: string, val: string) => void;
@@ -31,6 +32,7 @@ export const QuestionCard = memo(function QuestionCard({
   gradeDetail,
   prevContext,
   revealAnswer = false,
+  showSolutionLines = false,
   onSetTf,
   onSetMcq,
   onSetMatch,
@@ -56,7 +58,7 @@ export const QuestionCard = memo(function QuestionCard({
         ? 'chip-cyan'
         : q.type === 'match'
           ? 'chip-teal'
-          : 'chip-warn';
+          : 'chip-butter';
 
   let cardCls = `qcard type-${q.type}`;
   let chipCls = 'chip chip-neutral';
@@ -99,19 +101,25 @@ export const QuestionCard = memo(function QuestionCard({
   const shortDetail =
     isReview && gradeDetail?.type === 'short' ? (gradeDetail as ShortGradeDetail) : null;
 
+  const scoreTag = isReview && gradeDetail
+    ? `(${String(gradeDetail.earned).replace('.', ',')}/${gradeDetail.maxPts},0 điểm)`
+    : '(6,0 điểm)';
+
   return (
     <article id={`qcard-${num}`} className={cardCls}>
       <div className="qhead">
         <div className="qhead-left">
-          <span className="qprefix">Câu {num}</span>
-          <span className={chipCls}>
-            {isReview && gradeDetail?.status === 'correct' && <Check size={12} aria-hidden="true" />}
-            {isReview &&
-              (gradeDetail?.status === 'wrong' || gradeDetail?.status === 'blank') && (
+          <span className="qprefix">Câu {num}:[LTL]</span>
+          <span className="qscore-ltl">{scoreTag}</span>
+          {isReview && (
+            <span className={chipCls}>
+              {gradeDetail?.status === 'correct' && <Check size={12} aria-hidden="true" />}
+              {(gradeDetail?.status === 'wrong' || gradeDetail?.status === 'blank') && (
                 <X size={12} aria-hidden="true" />
               )}
-            {chipText}
-          </span>
+              {chipText}
+            </span>
+          )}
           {revealAnswer && !isReview && (
             <span className="chip chip-warn">
               <Eye size={11} aria-hidden="true" /> Đáp án Admin
@@ -482,12 +490,22 @@ export const QuestionCard = memo(function QuestionCard({
       {(isReview || revealAnswer) && q.explanation && (
         <div className="qexplanation">
           <div
-            className="text-[11.5px] font-bold uppercase tracking-wider mb-1"
-            style={{ color: 'var(--brand)' }}
+            className="text-[0.72rem] font-bold uppercase tracking-wider mb-1"
+            style={{ fontFamily: 'var(--font-ui)', color: 'var(--pri)' }}
           >
-            Gợi ý / Lời giải
+            Lời giải / Gợi ý
           </div>
           <MathText text={q.explanation} as="div" />
+        </div>
+      )}
+
+      {/* Optional LTL "PDF cách dòng" ruled writing lines (#90DDF2, 0.75pt, 8.5mm) */}
+      {showSolutionLines && (
+        <div className="print-only print-solution-lines" aria-hidden="true">
+          <div className="print-sol-label">Lời giải:</div>
+          {Array.from({ length: 6 }).map((_, lineIdx) => (
+            <div key={lineIdx} className="print-sol-rule" />
+          ))}
         </div>
       )}
     </article>

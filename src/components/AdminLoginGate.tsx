@@ -54,9 +54,10 @@ export function AdminLoginGate({
           <div
             className="w-14 h-14 rounded-2xl inline-flex items-center justify-center mb-4"
             style={{
-              background: 'var(--pri-soft)',
-              color: 'var(--pri)',
-              border: '1px solid var(--ltl-bd)',
+              background: 'var(--butter)',
+              color: 'var(--pri-light)',
+              border: '1.5px solid var(--ltl-bd)',
+              boxShadow: '0 8px 20px -8px rgba(0, 61, 142, 0.28)',
             }}
           >
             <LockKeyhole size={26} aria-hidden="true" />

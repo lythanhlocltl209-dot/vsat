@@ -1,6 +1,6 @@
 import { BookOpen, History, Moon, Shield, ShieldCheck, Sun } from 'lucide-react';
+import { WM_EMBLEM_URL } from '../data/watermarks';
 import type { ThemeMode } from '../types/vsat';
-import { PiscesIcon } from './PiscesIcon';
 
 interface HeaderProps {
   route: string;
@@ -46,10 +46,13 @@ export function Header({
           }}
         >
           <span className="brand-mark">
-            <PiscesIcon size={20} />
+            <img src={WM_EMBLEM_URL} alt="Biểu tượng Song Ngư LTL" />
           </span>
           <span className="brand-text">
-            <span className="brand-title">{brandTitle}</span>
+            <span className="brand-title">
+              <span className="brand-title-glyph" aria-hidden="true">▸</span>
+              <span>{brandTitle}</span>
+            </span>
             <span className="brand-sub">{brandSub}</span>
           </span>
         </a>
@@ -103,7 +106,7 @@ export function Header({
             className="icon-btn"
             onClick={onToggleTheme}
             aria-label={renderedDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            title={renderedDark ? 'Giao diện sáng' : 'Giao diện tối'}
+            title={renderedDark ? 'Giao diện sáng (Butter Light)' : 'Giao diện tối (Butter Dark)'}
           >
             {renderedDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
