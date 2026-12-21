@@ -1,0 +1,6 @@
+{
+  "name": "V-SAT 2027 Toán · Lý Vân Phong – LTL",
+  "description": "Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, nhập đề JSON, hiển thị KaTeX, tối ưu mobile và xuất báo cáo PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
