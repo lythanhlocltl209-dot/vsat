@@ -1,9 +1,29 @@
-export function Footer() {
+import { Shield } from 'lucide-react';
+
+interface FooterProps {
+  brandSub: string;
+  isAdmin: boolean;
+  onNavigate: (route: string) => void;
+}
+
+export function Footer({ brandSub, isAdmin, onNavigate }: FooterProps) {
   return (
     <footer className="footer no-print">
       <div className="footer-inner">
-        <span className="footer-brand">Lý Vân Phong – LTL</span>
-        <span>Hệ thống luyện đề V-SAT 2027 Toán · Hiển thị công thức bằng KaTeX</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="footer-brand">{brandSub}</span>
+          <span>Hệ thống luyện đề V-SAT 2027 Toán · Công thức KaTeX · Xuất báo cáo PDF</span>
+        </div>
+
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold bg-transparent border-0 cursor-pointer p-1 rounded-md hover:underline"
+          style={{ color: isAdmin ? 'var(--warn)' : 'var(--mu)' }}
+          onClick={() => onNavigate('/admin')}
+        >
+          <Shield size={13} aria-hidden="true" />
+          {isAdmin ? 'Bảng quản trị (Admin)' : 'Quản trị viên'}
+        </button>
       </div>
     </footer>
   );

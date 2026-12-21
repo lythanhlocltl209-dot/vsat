@@ -7,25 +7,30 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { VSAT_DRIVE } from '../data/exams';
-import { formatTime, gradeVsat } from '../utils/grader';
+import { formatPercent, formatTime, getMasteryTier, gradeVsat } from '../utils/grader';
 import {
   loadStudentMeta,
+  safeDriveId,
   saveJson,
   STORAGE_STUDENT_META,
 } from '../utils/storage';
 import type {
+  AppSettings,
   AttemptRecord,
   PdfExportOptions,
   ReviewFilter,
   VsatExam,
 } from '../types/vsat';
+import { ModalDialog } from './ModalDialog';
 import { PiscesIcon } from './PiscesIcon';
 import { QuestionCard } from './QuestionCard';
+import { ScoreRing } from './ScoreCharts';
 
 interface ResultPageProps {
   attempt: AttemptRecord | undefined;
   exam: VsatExam | undefined;
+  settings: AppSettings;
+  isAdmin: boolean;
   onStartExam: (examId: string) => void;
   onNavigate: (route: string) => void;
   onNotify: (msg: string) => void;
@@ -34,6 +39,8 @@ interface ResultPageProps {
 export function ResultPage({
   attempt,
   exam,
+  settings,
+  isAdmin,
   onStartExam,
   onNavigate,
   onNotify,
@@ -67,14 +74,10 @@ export function ResultPage({
     return (
       <main className="container">
         <div className="empty-state">
-          <p className="mb-3 font-semibold text-slate-700">
+          <p className="mb-3 font-semibold" style={{ color: 'var(--tx-2)' }}>
             Không tìm thấy kết quả bài làm.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate('/exams')}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate('/exams')}>
             Về kho đề
           </button>
         </div>
@@ -86,14 +89,10 @@ export function ResultPage({
     return (
       <main className="container">
         <div className="empty-state">
-          <p className="mb-3 font-semibold text-slate-700">
+          <p className="mb-3 font-semibold" style={{ color: 'var(--tx-2)' }}>
             Đề thi này đã bị xóa khỏi danh sách JSON.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onNavigate('/history')}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate('/history')}>
             Về lịch sử
           </button>
         </div>
@@ -102,11 +101,23 @@ export function ResultPage({
   }
 
   const qs = exam.questions || [];
-  const lgUrl = exam.lgPage
-    ? `https://drive.google.com/file/d/${VSAT_DRIVE.loiGiaiId}/view`
-    : '';
+  const canShowPdf = isAdmin || settings.allowStudentPdfLinks;
+  const lgId = safeDriveId(settings.driveLoiGiaiId);
+  const lgUrl =
+    canShowPdf && exam.lgPage && lgId
+      ? `https://drive.google.com/file/d/${lgId}/view`
+      : '';
 
   const incorrectCount = graded.details.filter((d) => d.status !== 'correct').length;
+  const pct = formatPercent(graded.totalPts, graded.maxScore);
+  const tier = getMasteryTier(graded.totalPts, graded.maxScore);
+
+  const partBreakdown = [
+    { label: 'Phần I · Đúng / Sai', pts: graded.p1Pts, max: graded.p1Max, color: 'var(--pri-solid)' },
+    { label: 'Phần II · Trắc nghiệm', pts: graded.p2Pts, max: graded.p2Max, color: 'var(--brand)' },
+    { label: 'Phần III · Ghép cột', pts: graded.p3Pts, max: graded.p3Max, color: 'var(--teal)' },
+    { label: 'Phần IV · Trả lời ngắn', pts: graded.p4Pts, max: graded.p4Max, color: 'var(--warn-solid)' },
+  ].filter((p) => p.max > 0);
 
   const activeFilter: ReviewFilter = isPrinting
     ? pdfOptions.scope === 'incorrect'
@@ -158,7 +169,6 @@ export function ResultPage({
     requestAnimationFrame(() => {
       setTimeout(() => {
         window.print();
-        // Safety fallback in case browser does not fire afterprint (e.g. certain mobile browsers)
         setTimeout(() => {
           document.title = prevTitle;
           setIsPrinting(false);
@@ -169,7 +179,7 @@ export function ResultPage({
 
   return (
     <main className="container">
-      {/* Formal A4 Print-Only Report Header (Lý Vân Phong – LTL) */}
+      {/* Formal A4 Print-Only Report Header */}
       <section className="print-only print-header" aria-hidden="true">
         <div className="print-header-top">
           <div className="print-brand">
@@ -182,22 +192,22 @@ export function ResultPage({
                   fontFamily: 'var(--font-serif)',
                   fontWeight: 700,
                   fontSize: '15px',
-                  color: '#003D8E',
+                  color: '#0b4aa2',
                 }}
               >
                 PHIẾU KẾT QUẢ &amp; CHI TIẾT BÀI LÀM V-SAT 2027 TOÁN
               </div>
-              <div style={{ fontSize: '11.5px', color: '#0079BC', fontWeight: 600 }}>
-                Hệ thống luyện đề trực tuyến · Lý Vân Phong – LTL
+              <div style={{ fontSize: '11.5px', color: '#0284c7', fontWeight: 600 }}>
+                Hệ thống luyện đề trực tuyến · {settings.brandSub}
               </div>
             </div>
           </div>
 
           <div className="print-score-box">
             <div style={{ fontSize: '10.5px', color: '#475569', fontWeight: 700 }}>
-              TỔNG ĐIỂM
+              TỔNG ĐIỂM ({pct}%)
             </div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#003D8E', lineHeight: 1.1 }}>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: '#0b4aa2', lineHeight: 1.1 }}>
               {graded.totalPts}{' '}
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
                 / {graded.maxScore}đ
@@ -233,92 +243,72 @@ export function ResultPage({
         </div>
 
         <div className="print-breakdown">
-          <div className="print-bd-item">
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-              Phần I (Đúng/Sai)
+          {partBreakdown.map((p) => (
+            <div key={p.label} className="print-bd-item">
+              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{p.label}</div>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#0b4aa2' }}>
+                {p.pts}/{p.max}đ
+              </div>
             </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#003D8E' }}>
-              {graded.p1Pts}đ
-            </div>
-          </div>
-          <div className="print-bd-item">
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-              Phần II (Trắc nghiệm)
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#003D8E' }}>
-              {graded.p2Pts}đ
-            </div>
-          </div>
-          <div className="print-bd-item">
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-              Phần III (Ghép cột)
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#003D8E' }}>
-              {graded.p3Pts}đ
-            </div>
-          </div>
-          <div className="print-bd-item">
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-              Phần IV (Trả lời ngắn)
-            </div>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#003D8E' }}>
-              {graded.p4Pts}đ
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Screen Result Hero (exact original layout + Xuất file PDF CTA) */}
+      {/* Screen Result Hero with SVG Ring & 4-Part Breakdown Bars */}
       <section className="result-hero no-print">
-        <div className="score-ring">
-          <div className="score-num">{graded.totalPts}</div>
-          <div className="score-den">/ {graded.maxScore} đ</div>
-        </div>
+        <ScoreRing
+          value={graded.totalPts}
+          max={graded.maxScore}
+          size={128}
+          strokeWidth={11}
+          primaryText={`${graded.totalPts}`}
+          secondaryText={`/ ${graded.maxScore}đ · ${pct}%`}
+          color={tier.color}
+          ariaLabel={`Tổng điểm ${graded.totalPts} trên ${graded.maxScore} điểm (${pct}%)`}
+        />
 
         <div className="w-full min-w-0">
-          <h1
-            className="m-0 mb-1 text-[20px] sm:text-[21px] font-bold"
-            style={{ fontFamily: 'var(--font-serif)', color: 'var(--pri)' }}
-          >
+          <div className="flex flex-wrap items-center gap-2 mb-1.5 justify-center md:justify-start">
+            <span className={`chip ${tier.chipClass}`}>{tier.label}</span>
+            <span className="chip chip-neutral">
+              Hoàn hảo {graded.fullCorrectQs}/{qs.length} câu
+            </span>
+          </div>
+          <h1 className="m-0 mb-1 text-[21px] sm:text-[23px] font-extrabold" style={{ color: 'var(--tx)' }}>
             {exam.title}
           </h1>
           <div className="text-[13px]" style={{ color: 'var(--mu)' }}>
-            Hoàn thành {graded.fullCorrectQs}/{qs.length} câu tối đa · Thời gian:{' '}
-            {formatTime(attempt.elapsedSec)} · {attempt.submittedAt}
+            Thời gian: <strong>{formatTime(attempt.elapsedSec)}</strong> · Nộp lúc {attempt.submittedAt}
           </div>
-          <div className="breakdown-grid">
-            <div className="bd-tile">
-              <div className="bd-lbl">Phần I (Đ/S)</div>
-              <div className="bd-val">{graded.p1Pts}đ</div>
-            </div>
-            <div className="bd-tile">
-              <div className="bd-lbl">Phần II (TN)</div>
-              <div className="bd-val">{graded.p2Pts}đ</div>
-            </div>
-            <div className="bd-tile">
-              <div className="bd-lbl">Phần III (Ghép)</div>
-              <div className="bd-val">{graded.p3Pts}đ</div>
-            </div>
-            <div className="bd-tile">
-              <div className="bd-lbl">Phần IV (TLN)</div>
-              <div className="bd-val">{graded.p4Pts}đ</div>
-            </div>
+
+          <div className="breakdown-bars">
+            {partBreakdown.map((p) => {
+              const pPct = formatPercent(p.pts, p.max);
+              return (
+                <div key={p.label} className="bd-bar-item">
+                  <div className="bd-bar-top">
+                    <span style={{ color: 'var(--tx-2)' }}>{p.label}</span>
+                    <span className="bd-bar-val">
+                      {p.pts}/{p.max}đ ({pPct}%)
+                    </span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${pPct}%`, background: p.color }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
         <div className="result-actions">
-          <button
-            type="button"
-            className="btn btn-brand"
-            onClick={() => setShowPdfModal(true)}
-          >
+          <button type="button" className="btn btn-brand" onClick={() => setShowPdfModal(true)}>
             <FileDown size={16} aria-hidden="true" /> Xuất kết quả PDF
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onStartExam(exam.id)}
-          >
+          <button type="button" className="btn btn-primary" onClick={() => onStartExam(exam.id)}>
             <RotateCcw size={15} aria-hidden="true" /> Làm lại đề này
           </button>
           {lgUrl && (
@@ -331,17 +321,13 @@ export function ResultPage({
               <FileText size={15} aria-hidden="true" /> PDF Lời giải
             </a>
           )}
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onNavigate('/exams')}
-          >
+          <button type="button" className="btn btn-secondary" onClick={() => onNavigate('/exams')}>
             <ArrowLeft size={15} aria-hidden="true" /> Về kho đề
           </button>
         </div>
       </section>
 
-      {/* Review Filter Strip (screen only) */}
+      {/* Review Filter Strip */}
       <div className="part-bar no-print">
         <div className="part-pills no-scrollbar" role="tablist" aria-label="Lọc câu hỏi đã chấm">
           <button
@@ -378,15 +364,13 @@ export function ResultPage({
       <div>
         {visibleItems.length === 0 ? (
           <div className="empty-state">
-            <p className="m-0 font-semibold text-slate-700">
+            <p className="m-0 font-semibold" style={{ color: 'var(--tx-2)' }}>
               Không có câu hỏi nào thuộc mục lọc này.
             </p>
           </div>
         ) : (
-          visibleItems.map((item) => {
+          visibleItems.map((item, visibleIdx) => {
             const qNum = String(item.q.number || item.idx + 1);
-            // In filtered view, show full context if previous visible card didn't have the same context
-            const visibleIdx = visibleItems.indexOf(item);
             const effectivePrevContext =
               visibleIdx > 0 ? visibleItems[visibleIdx - 1].q.context ?? null : null;
 
@@ -405,151 +389,107 @@ export function ResultPage({
       </div>
 
       <div className="print-only print-footer-note" aria-hidden="true">
-        <span>Lý Vân Phong – LTL · Luyện đề V-SAT 2027 Toán</span>
-        <span>Xuất từ kết quả chấm tự động thang điểm 150</span>
+        <span>{settings.brandSub} · Luyện đề V-SAT 2027 Toán</span>
+        <span>Xuất từ kết quả chấm tự động thang điểm {graded.maxScore}</span>
       </div>
 
-      {/* Lightweight PDF Export Options Modal */}
-      {showPdfModal && (
-        <div
-          className="modal-backdrop no-print"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pdf-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowPdfModal(false);
-          }}
-        >
-          <div className="modal-card">
-            <div className="flex items-start justify-between gap-2 mb-2">
-              <div>
-                <h3 id="pdf-modal-title" className="modal-title">
-                  Xuất kết quả &amp; bài làm ra PDF
-                </h3>
-                <p className="m-0 text-[13px]" style={{ color: 'var(--mu)' }}>
-                  Tạo bản in A4 có đầy đủ điểm 4 phần, đáp án chuẩn và công thức KaTeX sắc nét.
-                </p>
-              </div>
+      {/* Native PDF Export Options Dialog */}
+      <ModalDialog
+        open={showPdfModal}
+        onClose={() => setShowPdfModal(false)}
+        ariaLabelledBy="pdf-modal-title"
+      >
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h1 id="pdf-modal-title" className="dialog-title">
+              Xuất kết quả &amp; bài làm ra PDF
+            </h1>
+            <p className="m-0 text-[13px]" style={{ color: 'var(--mu)' }}>
+              Tạo bản in A4 có đầy đủ điểm 4 phần, đáp án chuẩn và công thức KaTeX sắc nét.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="icon-btn icon-btn-sm"
+            onClick={() => setShowPdfModal(false)}
+            aria-label="Đóng"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="space-y-3 my-4">
+          <div>
+            <label htmlFor="pdf-student-name" className="field-label">
+              Họ và tên thí sinh (tùy chọn)
+            </label>
+            <input
+              id="pdf-student-name"
+              type="text"
+              className="input"
+              placeholder="VD: Nguyễn Minh Anh"
+              autoFocus
+              value={pdfOptions.studentName}
+              onChange={(e) =>
+                setPdfOptions((prev) => ({ ...prev, studentName: e.target.value }))
+              }
+            />
+          </div>
+
+          <div>
+            <label htmlFor="pdf-student-class" className="field-label">
+              Lớp / Trường (tùy chọn)
+            </label>
+            <input
+              id="pdf-student-class"
+              type="text"
+              className="input"
+              placeholder="VD: 12A1 · THPT Chuyên..."
+              value={pdfOptions.studentClass}
+              onChange={(e) =>
+                setPdfOptions((prev) => ({ ...prev, studentClass: e.target.value }))
+              }
+            />
+          </div>
+
+          <div>
+            <div className="field-label">Nội dung chi tiết bài làm trong PDF</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
-                className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 shrink-0"
-                onClick={() => setShowPdfModal(false)}
-                aria-label="Đóng"
+                className={`btn ${pdfOptions.scope === 'all' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPdfOptions((prev) => ({ ...prev, scope: 'all' }))}
               >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="space-y-3 my-4">
-              <div>
-                <label
-                  htmlFor="pdf-student-name"
-                  className="block text-[12.5px] font-bold mb-1"
-                  style={{ color: 'var(--pri)' }}
-                >
-                  Họ và tên thí sinh (tùy chọn)
-                </label>
-                <input
-                  id="pdf-student-name"
-                  type="text"
-                  className="input"
-                  placeholder="VD: Nguyễn Minh Anh"
-                  value={pdfOptions.studentName}
-                  onChange={(e) =>
-                    setPdfOptions((prev) => ({ ...prev, studentName: e.target.value }))
-                  }
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="pdf-student-class"
-                  className="block text-[12.5px] font-bold mb-1"
-                  style={{ color: 'var(--pri)' }}
-                >
-                  Lớp / Trường (tùy chọn)
-                </label>
-                <input
-                  id="pdf-student-class"
-                  type="text"
-                  className="input"
-                  placeholder="VD: 12A1 · THPT Chuyên..."
-                  value={pdfOptions.studentClass}
-                  onChange={(e) =>
-                    setPdfOptions((prev) => ({ ...prev, studentClass: e.target.value }))
-                  }
-                />
-              </div>
-
-              <div>
-                <div
-                  className="text-[12.5px] font-bold mb-1.5"
-                  style={{ color: 'var(--pri)' }}
-                >
-                  Nội dung chi tiết bài làm trong PDF
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    className={`p-2.5 rounded-lg border text-left text-[13px] font-semibold transition ${
-                      pdfOptions.scope === 'all'
-                        ? 'border-[#003D8E] bg-[#eff6ff] text-[#003D8E]'
-                        : 'border-slate-300 bg-white text-slate-700'
-                    }`}
-                    onClick={() => setPdfOptions((prev) => ({ ...prev, scope: 'all' }))}
-                  >
-                    Toàn bộ đề ({qs.length} câu)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={incorrectCount === 0}
-                    className={`p-2.5 rounded-lg border text-left text-[13px] font-semibold transition disabled:opacity-50 ${
-                      pdfOptions.scope === 'incorrect'
-                        ? 'border-[#003D8E] bg-[#eff6ff] text-[#003D8E]'
-                        : 'border-slate-300 bg-white text-slate-700'
-                    }`}
-                    onClick={() =>
-                      setPdfOptions((prev) => ({ ...prev, scope: 'incorrect' }))
-                    }
-                  >
-                    Chỉ câu sai &amp; trống ({incorrectCount})
-                  </button>
-                </div>
-              </div>
-
-              <div
-                className="rounded-lg p-3 text-[12.5px] leading-relaxed"
-                style={{
-                  background: '#f0f9ff',
-                  border: '1px solid var(--ltl-bd)',
-                  color: 'var(--tx-2)',
-                }}
-              >
-                Trong cửa sổ in hiện ra, hãy chọn mục đích là{' '}
-                <strong>Lưu dưới dạng PDF (Save as PDF)</strong> và bật{' '}
-                <strong>Đồ họa nền (Background graphics)</strong> để giữ nguyên màu đánh dấu đúng/sai.
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setShowPdfModal(false)}
-              >
-                Đóng
+                Toàn bộ đề ({qs.length} câu)
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={handleConfirmExportPdf}
+                disabled={incorrectCount === 0}
+                className={`btn ${pdfOptions.scope === 'incorrect' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setPdfOptions((prev) => ({ ...prev, scope: 'incorrect' }))}
               >
-                <Printer size={15} aria-hidden="true" /> In / Lưu file PDF
+                Câu sai &amp; trống ({incorrectCount})
               </button>
             </div>
           </div>
+
+          <div className="alert-box info">
+            <span>
+              Trong cửa sổ in, hãy chọn <strong>Lưu dưới dạng PDF (Save as PDF)</strong> và bật{' '}
+              <strong>Đồ họa nền (Background graphics)</strong> để giữ nguyên màu đánh dấu đúng/sai.
+            </span>
+          </div>
         </div>
-      )}
+
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn btn-secondary" onClick={() => setShowPdfModal(false)}>
+            Đóng
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleConfirmExportPdf}>
+            <Printer size={15} aria-hidden="true" /> In / Lưu file PDF
+          </button>
+        </div>
+      </ModalDialog>
     </main>
   );
 }

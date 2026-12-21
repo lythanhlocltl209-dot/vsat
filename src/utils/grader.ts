@@ -25,6 +25,40 @@ export function formatTime(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
+export function formatDurationLabel(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  if (s < 60) return `${s} giây`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}g ${m}p`;
+  return `${m} phút`;
+}
+
+export function formatPercent(score: number, maxScore: number): number {
+  if (!maxScore || maxScore <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
+}
+
+export interface MasteryTier {
+  label: string;
+  chipClass: 'chip-ok' | 'chip-blue' | 'chip-warn' | 'chip-bad';
+  color: string;
+}
+
+export function getMasteryTier(score: number, maxScore: number): MasteryTier {
+  const pct = formatPercent(score, maxScore);
+  if (pct >= 85) {
+    return { label: 'Xuất sắc', chipClass: 'chip-ok', color: 'var(--ok)' };
+  }
+  if (pct >= 70) {
+    return { label: 'Khá giỏi', chipClass: 'chip-blue', color: 'var(--brand)' };
+  }
+  if (pct >= 50) {
+    return { label: 'Đạt yêu cầu', chipClass: 'chip-warn', color: 'var(--warn)' };
+  }
+  return { label: 'Cần củng cố', chipClass: 'chip-bad', color: 'var(--bad)' };
+}
+
 export function isQuestionAnswered(qObj: VsatQuestion, val: QuestionUserAnswer): boolean {
   if (val === undefined || val === null) return false;
   if (qObj.type === 'tf' || qObj.type === 'match') {
@@ -54,6 +88,10 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
   let p2Pts = 0;
   let p3Pts = 0;
   let p4Pts = 0;
+  let p1Max = 0;
+  let p2Max = 0;
+  let p3Max = 0;
+  let p4Max = 0;
   let fullCorrectQs = 0;
   const details: QuestionGradeDetail[] = [];
   const qs = exam.questions || [];
@@ -66,6 +104,7 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
     let status: GradeStatus = 'blank';
 
     if (q.type === 'tf') {
+      p1Max += maxPts;
       const tfUa = ua && typeof ua === 'object' ? (ua as Record<string, boolean>) : null;
       let rightSubs = 0;
       let answeredAny = false;
@@ -88,7 +127,7 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
 
       earned = [0, 1, 2, 3, 6][Math.min(4, rightSubs)];
       p1Pts += earned;
-      if (rightSubs === 4) {
+      if (rightSubs === (q.items?.length || 4)) {
         status = 'correct';
         fullCorrectQs++;
       } else if (answeredAny) {
@@ -96,6 +135,7 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       }
       details.push({ num, type: 'tf', earned, maxPts, status, rightSubs, subRes });
     } else if (q.type === 'mcq') {
+      p2Max += maxPts;
       const uv = typeof ua === 'string' ? ua.trim().toUpperCase() : '';
       const corr = String(q.answer).trim().toUpperCase();
       if (!uv) {
@@ -110,6 +150,7 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       p2Pts += earned;
       details.push({ num, type: 'mcq', earned, maxPts, status, user: uv, correct: corr });
     } else if (q.type === 'match') {
+      p3Max += maxPts;
       const matchUa = ua && typeof ua === 'object' ? (ua as Record<string, string>) : null;
       let rightSubs = 0;
       let answeredAny = false;
@@ -135,6 +176,7 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       }
       details.push({ num, type: 'match', earned, maxPts, status, rightSubs, subRes });
     } else if (q.type === 'short') {
+      p4Max += maxPts;
       const uv = ua !== undefined && ua !== null ? String(ua).trim() : '';
       const corr = String(q.answer).trim();
       if (!uv) {
@@ -171,6 +213,10 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
     p2Pts: Number(p2Pts.toFixed(2)),
     p3Pts: Number(p3Pts.toFixed(2)),
     p4Pts: Number(p4Pts.toFixed(2)),
+    p1Max,
+    p2Max,
+    p3Max,
+    p4Max,
     fullCorrectQs,
     details,
   };

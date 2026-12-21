@@ -54,7 +54,16 @@ export type VsatQuestion = TfQuestion | McqQuestion | MatchQuestion | ShortQuest
 
 export type VsatPartFilter = 'all' | 'tf' | 'mcq' | 'match' | 'short';
 export type SourceFilter = 'all' | 'builtin' | 'custom';
+export type StatusFilter = 'all' | 'unattempted' | 'attempted';
 export type ReviewFilter = 'all' | 'incorrect' | 'correct';
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type AdminTab = 'overview' | 'exams' | 'attempts' | 'settings';
+export type ToastTone = 'info' | 'success' | 'warn' | 'error';
+
+export interface ToastMessage {
+  text: string;
+  tone: ToastTone;
+}
 
 export interface RawVsatExam {
   title?: string;
@@ -77,6 +86,38 @@ export interface VsatExam {
   questions: VsatQuestion[];
   dePage?: number;
   lgPage?: number;
+  hidden?: boolean;
+  hasOverride?: boolean;
+}
+
+export interface ExamOverride {
+  title?: string;
+  subtitle?: string;
+  tag?: string;
+  durationMinutes?: number;
+  questions?: VsatQuestion[];
+  hidden?: boolean;
+}
+
+export interface AppSettings {
+  brandTitle: string;
+  brandSub: string;
+  heroTitle: string;
+  heroDesc: string;
+  driveFolderUrl: string;
+  driveDeId: string;
+  driveLoiGiaiId: string;
+  defaultDurationMinutes: number;
+  allowStudentJsonImport: boolean;
+  allowStudentPdfLinks: boolean;
+  theme: ThemeMode;
+}
+
+export interface AdminAuthConfig {
+  pinHash: string;
+  salt: string;
+  isDefaultPin: boolean;
+  updatedAt: string;
 }
 
 export type QuestionUserAnswer =
@@ -104,6 +145,7 @@ export interface AttemptRecord {
   totalQ: number;
   elapsedSec: number;
   submittedAt: string;
+  submittedTs?: number;
   answers: UserAnswers;
 }
 
@@ -175,6 +217,10 @@ export interface GradeResult {
   p2Pts: number;
   p3Pts: number;
   p4Pts: number;
+  p1Max: number;
+  p2Max: number;
+  p3Max: number;
+  p4Max: number;
   fullCorrectQs: number;
   details: QuestionGradeDetail[];
 }
@@ -183,4 +229,13 @@ export interface PdfExportOptions {
   studentName: string;
   studentClass: string;
   scope: 'all' | 'incorrect';
+}
+
+export interface BackupPayload {
+  version: number;
+  exportedAt: string;
+  customExams: VsatExam[];
+  examOverrides: Record<string, ExamOverride>;
+  attempts: AttemptRecord[];
+  settings: AppSettings;
 }

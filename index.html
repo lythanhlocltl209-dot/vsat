@@ -3,19 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%230b4aa2'/%3E%3Cpath d='M11 9c4.5 4.2 4.5 13.8 0 18M25 9c-4.5 4.2-4.5 13.8 0 18M9 18h18' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script>
+      try {
+        var savedScheme = localStorage.getItem('color-scheme');
+        if (savedScheme === 'light' || savedScheme === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = savedScheme;
+        }
+      } catch (e) {}
+    </script>
     <title>V-SAT 2027 Toán · Luyện Đề Trực Tuyến — Lý Vân Phong – LTL</title>
-    <meta name="description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, nhập đề JSON, hiển thị KaTeX, tối ưu mobile và xuất báo cáo PDF." />
+    <meta name="description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, thống kê tiến độ trực quan, hiển thị KaTeX, xuất báo cáo PDF và bảng quản trị." />
     <meta property="og:title" content="V-SAT 2027 Toán · Lý Vân Phong – LTL" />
-    <meta property="og:description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, nhập đề JSON, hiển thị KaTeX, tối ưu mobile và xuất báo cáo PDF." />
+    <meta property="og:description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, thống kê tiến độ trực quan, hiển thị KaTeX và xuất báo cáo PDF." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

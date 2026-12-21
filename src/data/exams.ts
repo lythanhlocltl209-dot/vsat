@@ -100,3 +100,64 @@ export function normalizeExamJson(rawInput: unknown, fallbackName?: string): Vsa
     questions: raw.questions,
   };
 }
+
+export const SAMPLE_EXAM_TEMPLATE: RawVsatExam = {
+  title: 'V-SAT 2027 · Đề kiểm tra mẫu',
+  subtitle: 'Môn Toán · 4 câu mẫu · 15 phút',
+  tag: 'Tự tạo',
+  durationMinutes: 15,
+  questions: [
+    {
+      number: 1,
+      type: 'tf',
+      stem: 'Cho hàm số $f(x) = x^2 - 4x + 3$. Xét tính đúng, sai của các mệnh đề sau:',
+      items: [
+        { label: 'a)', text: 'Đỉnh của parabol có tọa độ $(2; -1)$.' },
+        { label: 'b)', text: 'Hàm số đồng biến trên khoảng $(-\\infty; 2)$.' },
+        { label: 'c)', text: 'Phương trình $f(x) = 0$ có hai nghiệm phân biệt.' },
+        { label: 'd)', text: 'Giá trị nhỏ nhất của hàm số trên $\\mathbb{R}$ bằng $-1$.' },
+      ],
+      answer: [true, false, true, true],
+      explanation: 'Ta có $f(x) = (x - 2)^2 - 1 \\ge -1$, đỉnh $I(2; -1)$, đồng biến trên $(2; +\\infty)$.',
+    },
+    {
+      number: 2,
+      type: 'mcq',
+      stem: 'Giá trị của tích phân $I = \\int_0^1 (2x + 1)\\,dx$ bằng:',
+      options: [
+        { key: 'A', text: '$1$' },
+        { key: 'B', text: '$2$' },
+        { key: 'C', text: '$3$' },
+        { key: 'D', text: '$4$' },
+      ],
+      answer: 'B',
+      explanation: '$I = [x^2 + x]_0^1 = 1 + 1 = 2$.',
+    },
+    {
+      number: 3,
+      type: 'match',
+      stem: 'Ghép mỗi biểu thức ở Cột I với giá trị tương ứng ở Cột II:',
+      col1: [
+        { id: '1', text: '$\\log_2 8$' },
+        { id: '2', text: '$\\sin \\frac{\\pi}{2}$' },
+        { id: '3', text: '$\\lim_{x \\to 0} \\frac{\\sin x}{x}$' },
+        { id: '4', text: '$2^4$' },
+      ],
+      col2: [
+        { key: 'A', text: '$1$' },
+        { key: 'B', text: '$3$' },
+        { key: 'C', text: '$16$' },
+        { key: 'D', text: '$1$ (dạng giới hạn)' },
+      ],
+      answer: { '1': 'B', '2': 'A', '3': 'D', '4': 'C' },
+    },
+    {
+      number: 4,
+      type: 'short',
+      stem: 'Tìm nghiệm dương của phương trình $x^2 - 5x + 6 = 0$ sao cho $x > 2$.',
+      answer: '3',
+      explanation: 'Phương trình có hai nghiệm $x = 2$ và $x = 3$. Chọn $x = 3$.',
+    },
+  ],
+};
+

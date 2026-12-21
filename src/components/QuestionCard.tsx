@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { Check, Eye, X } from 'lucide-react';
 import { MathText } from './MathText';
 import type {
   MatchGradeDetail,
@@ -16,6 +17,7 @@ interface QuestionCardProps {
   userAnswer: QuestionUserAnswer;
   gradeDetail?: QuestionGradeDetail | null;
   prevContext?: string | null;
+  revealAnswer?: boolean;
   onSetTf?: (qNum: string, subIndex: string, val: boolean) => void;
   onSetMcq?: (qNum: string, val: string) => void;
   onSetMatch?: (qNum: string, col1Id: string, val: string) => void;
@@ -28,6 +30,7 @@ export const QuestionCard = memo(function QuestionCard({
   userAnswer,
   gradeDetail,
   prevContext,
+  revealAnswer = false,
   onSetTf,
   onSetMcq,
   onSetMatch,
@@ -46,8 +49,17 @@ export const QuestionCard = memo(function QuestionCard({
           ? 'Ghép cột'
           : 'Trả lời ngắn';
 
-  let cardCls = 'qcard';
-  let chipCls = 'chip chip-blue';
+  const typeChipClass =
+    q.type === 'tf'
+      ? 'chip-blue'
+      : q.type === 'mcq'
+        ? 'chip-cyan'
+        : q.type === 'match'
+          ? 'chip-teal'
+          : 'chip-warn';
+
+  let cardCls = `qcard type-${q.type}`;
+  let chipCls = 'chip chip-neutral';
   let chipText = '6,0 điểm';
 
   if (isReview && gradeDetail) {
@@ -91,10 +103,22 @@ export const QuestionCard = memo(function QuestionCard({
     <article id={`qcard-${num}`} className={cardCls}>
       <div className="qhead">
         <div className="qhead-left">
-          <span className="qprefix">Câu {num}:[LTL]</span>
-          <span className={chipCls}>{chipText}</span>
+          <span className="qprefix">Câu {num}</span>
+          <span className={chipCls}>
+            {isReview && gradeDetail?.status === 'correct' && <Check size={12} aria-hidden="true" />}
+            {isReview &&
+              (gradeDetail?.status === 'wrong' || gradeDetail?.status === 'blank') && (
+                <X size={12} aria-hidden="true" />
+              )}
+            {chipText}
+          </span>
+          {revealAnswer && !isReview && (
+            <span className="chip chip-warn">
+              <Eye size={11} aria-hidden="true" /> Đáp án Admin
+            </span>
+          )}
         </div>
-        <span className="qtype-label">{typeLabel}</span>
+        <span className={`chip ${typeChipClass}`}>{typeLabel}</span>
       </div>
 
       {q.context &&
@@ -112,7 +136,6 @@ export const QuestionCard = memo(function QuestionCard({
       {/* PART I: TRUE / FALSE */}
       {q.type === 'tf' && (
         <>
-          {/* Classic table for >= 640px and PDF print */}
           <table className="tf-table tf-table-desktop">
             <thead>
               <tr>
@@ -194,7 +217,6 @@ export const QuestionCard = memo(function QuestionCard({
             </tbody>
           </table>
 
-          {/* Mobile stacked layout (< 640px) for readable full-width KaTeX & 44px touch targets */}
           <div className="tf-mobile-list">
             {(q.items || []).map((it, si) => {
               const labelText = it.label ? `${it.label} ` : `${si + 1}. `;
@@ -292,7 +314,6 @@ export const QuestionCard = memo(function QuestionCard({
       {/* PART III: MATCHING */}
       {q.type === 'match' && (
         <>
-          {/* Classic 2-col table on >= 640px & PDF print */}
           <table className="match-table match-table-desktop">
             <thead>
               <tr>
@@ -320,7 +341,6 @@ export const QuestionCard = memo(function QuestionCard({
             </tbody>
           </table>
 
-          {/* Stacked mobile layout (< 640px) so equation systems in Cột II never crush */}
           <div className="match-mobile">
             <div className="match-mobile-col">
               <div className="match-mobile-hdr">Cột I</div>
@@ -370,13 +390,14 @@ export const QuestionCard = memo(function QuestionCard({
               {(q.col1 || []).map((c) => {
                 const id = String(c.id);
                 const keys = (q.col2 || []).map((col2Item) => String(col2Item.key).toUpperCase());
+                const picked = matchCur[id] || '';
                 return (
                   <div key={id}>
                     <label htmlFor={`m-${num}-${id}`}>Ý {id} →</label>
                     <select
                       id={`m-${num}-${id}`}
-                      className="match-select"
-                      value={matchCur[id] || ''}
+                      className={`match-select ${picked ? 'filled' : ''}`}
+                      value={picked}
                       onChange={(e) => onSetMatch?.(numStr, id, e.target.value)}
                     >
                       <option value="">—</option>
@@ -440,10 +461,30 @@ export const QuestionCard = memo(function QuestionCard({
           </div>
         ))}
 
-      {/* Optional explanation for imported JSON questions in review mode only */}
-      {isReview && q.explanation && (
+      {/* Admin live answer peek while inside ExamRoom */}
+      {revealAnswer && !isReview && (
+        <div className="q-answer-peek">
+          <strong>Đáp án chuẩn:</strong>{' '}
+          {q.type === 'tf' &&
+            (q.items || [])
+              .map((it, si) => `${it.label || `${si + 1})`} ${q.answer[si] ? 'Đúng' : 'Sai'}`)
+              .join(' · ')}
+          {q.type === 'mcq' && String(q.answer).toUpperCase()}
+          {q.type === 'match' &&
+            (q.col1 || [])
+              .map((c) => `${c.id} → ${q.answer[String(c.id)] || '—'}`)
+              .join(' · ')}
+          {q.type === 'short' && String(q.answer)}
+        </div>
+      )}
+
+      {/* Explanation shown in review mode or Admin answer peek */}
+      {(isReview || revealAnswer) && q.explanation && (
         <div className="qexplanation">
-          <div className="text-[11.5px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--brand)' }}>
+          <div
+            className="text-[11.5px] font-bold uppercase tracking-wider mb-1"
+            style={{ color: 'var(--brand)' }}
+          >
             Gợi ý / Lời giải
           </div>
           <MathText text={q.explanation} as="div" />
