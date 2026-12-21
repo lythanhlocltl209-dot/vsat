@@ -1,6 +1,15 @@
 import { memo } from 'react';
+import { Check, Eye, X } from 'lucide-react';
 import { MathText } from './MathText';
-import type { QuestionGradeDetail, QuestionUserAnswer, VsatQuestion } from '../types/vsat';
+import type {
+  MatchGradeDetail,
+  McqGradeDetail,
+  QuestionGradeDetail,
+  QuestionUserAnswer,
+  ShortGradeDetail,
+  TfGradeDetail,
+  VsatQuestion,
+} from '../types/vsat';
 
 interface QuestionCardProps {
   question: VsatQuestion;
@@ -8,18 +17,12 @@ interface QuestionCardProps {
   userAnswer: QuestionUserAnswer;
   gradeDetail?: QuestionGradeDetail | null;
   prevContext?: string | null;
+  revealAnswer?: boolean;
   onSetTf?: (qNum: string, subIndex: string, val: boolean) => void;
   onSetMcq?: (qNum: string, val: string) => void;
   onSetMatch?: (qNum: string, col1Id: string, val: string) => void;
   onSetShort?: (qNum: string, val: string) => void;
 }
-
-const TYPE_LABELS = {
-  tf: 'Đúng / Sai',
-  mcq: 'Trắc nghiệm 4 chọn 1',
-  match: 'Ghép cột',
-  short: 'Trả lời ngắn',
-} as const;
 
 export const QuestionCard = memo(function QuestionCard({
   question: q,
@@ -27,6 +30,7 @@ export const QuestionCard = memo(function QuestionCard({
   userAnswer,
   gradeDetail,
   prevContext,
+  revealAnswer = false,
   onSetTf,
   onSetMcq,
   onSetMatch,
@@ -36,10 +40,29 @@ export const QuestionCard = memo(function QuestionCard({
   const numStr = String(num);
   const isReview = Boolean(gradeDetail);
 
-  let cardCls = 'card qcard p-4 sm:p-5 mb-3.5';
-  let chipCls = 'chip chip-blue';
+  const typeLabel =
+    q.type === 'tf'
+      ? 'Đúng / Sai'
+      : q.type === 'mcq'
+        ? 'Trắc nghiệm 4 chọn 1'
+        : q.type === 'match'
+          ? 'Ghép cột'
+          : 'Trả lời ngắn';
+
+  const typeChipClass =
+    q.type === 'tf'
+      ? 'chip-blue'
+      : q.type === 'mcq'
+        ? 'chip-cyan'
+        : q.type === 'match'
+          ? 'chip-teal'
+          : 'chip-warn';
+
+  let cardCls = `qcard type-${q.type}`;
+  let chipCls = 'chip chip-neutral';
   let chipText = '6,0 điểm';
-  if (gradeDetail) {
+
+  if (isReview && gradeDetail) {
     if (gradeDetail.status === 'correct') {
       cardCls += ' is-correct';
       chipCls = 'chip chip-ok';
@@ -55,101 +78,203 @@ export const QuestionCard = memo(function QuestionCard({
     }
   }
 
-  const tfCur = q.type === 'tf' && userAnswer && typeof userAnswer === 'object' ? (userAnswer as Record<string, boolean>) : {};
-  const tfDetail = gradeDetail?.type === 'tf' ? gradeDetail : null;
+  const tfCur =
+    q.type === 'tf' && userAnswer && typeof userAnswer === 'object'
+      ? (userAnswer as Record<string, boolean>)
+      : {};
+  const tfDetail = isReview && gradeDetail?.type === 'tf' ? (gradeDetail as TfGradeDetail) : null;
+
   const mcqCur = q.type === 'mcq' && typeof userAnswer === 'string' ? userAnswer.toUpperCase() : '';
-  const mcqDetail = gradeDetail?.type === 'mcq' ? gradeDetail : null;
-  const matchCur = q.type === 'match' && userAnswer && typeof userAnswer === 'object' ? (userAnswer as Record<string, string>) : {};
-  const matchDetail = gradeDetail?.type === 'match' ? gradeDetail : null;
-  const shortCur = q.type === 'short' && userAnswer != null ? String(userAnswer) : '';
-  const shortDetail = gradeDetail?.type === 'short' ? gradeDetail : null;
+  const mcqDetail = isReview && gradeDetail?.type === 'mcq' ? (gradeDetail as McqGradeDetail) : null;
+
+  const matchCur =
+    q.type === 'match' && userAnswer && typeof userAnswer === 'object'
+      ? (userAnswer as Record<string, string>)
+      : {};
+  const matchDetail =
+    isReview && gradeDetail?.type === 'match' ? (gradeDetail as MatchGradeDetail) : null;
+
+  const shortCur =
+    q.type === 'short' && userAnswer !== undefined && userAnswer !== null ? String(userAnswer) : '';
+  const shortDetail =
+    isReview && gradeDetail?.type === 'short' ? (gradeDetail as ShortGradeDetail) : null;
 
   return (
     <article id={`qcard-${num}`} className={cardCls}>
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-slate-100">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-bold text-[15.5px] text-[var(--pri)]">Câu {num}:</span>
-          <span className={chipCls}>{chipText}</span>
+      <div className="qhead">
+        <div className="qhead-left">
+          <span className="qprefix">Câu {num}</span>
+          <span className={chipCls}>
+            {isReview && gradeDetail?.status === 'correct' && <Check size={12} aria-hidden="true" />}
+            {isReview &&
+              (gradeDetail?.status === 'wrong' || gradeDetail?.status === 'blank') && (
+                <X size={12} aria-hidden="true" />
+              )}
+            {chipText}
+          </span>
+          {revealAnswer && !isReview && (
+            <span className="chip chip-warn">
+              <Eye size={11} aria-hidden="true" /> Đáp án Admin
+            </span>
+          )}
         </div>
-        <span className="text-[12px] font-semibold text-[var(--mu)]">{TYPE_LABELS[q.type]}</span>
+        <span className={`chip ${typeChipClass}`}>{typeLabel}</span>
       </div>
 
       {q.context &&
         (q.context !== prevContext ? (
-          <div className="rounded-lg border border-[var(--ltl-bd)] border-l-[3px] border-l-[var(--brand)] bg-sky-50 px-3.5 py-2.5 mb-3 text-[14.5px] leading-relaxed overflow-x-auto">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--brand)] mb-1">Dữ kiện chung</div>
+          <div className="qcontext">
+            <div className="qcontext-lbl">Dữ kiện chung</div>
             <MathText text={q.context} as="div" />
           </div>
         ) : (
-          <div className="text-[12px] font-semibold text-[var(--brand)] mb-2">↑ Dựa vào dữ kiện chung phía trên</div>
+          <div className="qcontext-ref">↑ Dựa vào dữ kiện chung phía trên</div>
         ))}
 
-      <MathText text={q.stem || ''} as="div" className="text-[15px] leading-[1.82] mb-3.5 overflow-x-auto overflow-y-hidden" />
+      <MathText text={q.stem || ''} as="div" className="qstem" />
 
+      {/* PART I: TRUE / FALSE */}
       {q.type === 'tf' && (
         <>
-          <table className="tf-table hidden sm:table tf-table-print">
+          <table className="tf-table tf-table-desktop">
             <thead>
               <tr>
-                <th className="text-left">Mệnh đề</th>
-                <th className="w-22 text-center">{isReview ? 'Đáp án' : 'Đúng'}</th>
-                <th className="w-22 text-center">{isReview ? 'Bạn chọn' : 'Sai'}</th>
+                <th>Mệnh đề</th>
+                {isReview ? (
+                  <>
+                    <th>Đáp án</th>
+                    <th>Bạn chọn</th>
+                  </>
+                ) : (
+                  <>
+                    <th>Đúng</th>
+                    <th>Sai</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
-              {q.items.map((it, si) => {
-                const lbl = it.label ? `${it.label} ` : `${si + 1}. `;
-                const sr = tfDetail?.subRes[si];
+              {(q.items || []).map((it, si) => {
+                const labelText = it.label ? `${it.label} ` : `${si + 1}. `;
+                if (isReview && tfDetail) {
+                  const sr = tfDetail.subRes[si];
+                  return (
+                    <tr key={si}>
+                      <td>
+                        <strong>{labelText}</strong>
+                        <MathText text={it.text || ''} />
+                      </td>
+                      <td className="tf-col">
+                        <strong style={{ color: sr.correct ? 'var(--ok)' : 'var(--bad)' }}>
+                          {sr.correct ? 'Đúng' : 'Sai'}
+                        </strong>
+                      </td>
+                      <td className="tf-col">
+                        {sr.user === null ? (
+                          <span style={{ color: 'var(--mu)' }}>—</span>
+                        ) : (
+                          <strong style={{ color: sr.ok ? 'var(--ok)' : 'var(--bad)' }}>
+                            {sr.user ? 'Đúng' : 'Sai'} {sr.ok ? '✓' : '✗'}
+                          </strong>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                }
+
                 const val = tfCur[String(si)];
                 return (
                   <tr key={si}>
-                    <td><strong>{lbl}</strong><MathText text={it.text} /></td>
-                    {sr ? (
-                      <>
-                        <td className="text-center font-bold" style={{ color: sr.correct ? 'var(--ok)' : 'var(--bad)' }}>
-                          {sr.correct ? 'Đúng' : 'Sai'}
-                        </td>
-                        <td className="text-center font-bold" style={{ color: sr.user === null ? 'var(--mu)' : sr.ok ? 'var(--ok)' : 'var(--bad)' }}>
-                          {sr.user === null ? '—' : `${sr.user ? 'Đúng' : 'Sai'} ${sr.ok ? '✓' : '✗'}`}
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="text-center">
-                          <button type="button" className={`tf-btn ${val === true ? 'active-t' : ''}`} onClick={() => onSetTf?.(numStr, String(si), true)} aria-pressed={val === true}>Đ</button>
-                        </td>
-                        <td className="text-center">
-                          <button type="button" className={`tf-btn ${val === false ? 'active-f' : ''}`} onClick={() => onSetTf?.(numStr, String(si), false)} aria-pressed={val === false}>S</button>
-                        </td>
-                      </>
-                    )}
+                    <td>
+                      <strong>{labelText}</strong>
+                      <MathText text={it.text || ''} />
+                    </td>
+                    <td className="tf-col">
+                      <button
+                        type="button"
+                        className={`tf-btn ${val === true ? 'active-t' : ''}`}
+                        onClick={() => onSetTf?.(numStr, String(si), true)}
+                        aria-label={`Câu ${num} ý ${labelText} Đúng`}
+                        aria-pressed={val === true}
+                      >
+                        Đ
+                      </button>
+                    </td>
+                    <td className="tf-col">
+                      <button
+                        type="button"
+                        className={`tf-btn ${val === false ? 'active-f' : ''}`}
+                        onClick={() => onSetTf?.(numStr, String(si), false)}
+                        aria-label={`Câu ${num} ý ${labelText} Sai`}
+                        aria-pressed={val === false}
+                      >
+                        S
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
 
-          <div className="flex flex-col gap-2.5 sm:hidden tf-mobile-hide">
-            {q.items.map((it, si) => {
-              const lbl = it.label ? `${it.label} ` : `${si + 1}. `;
-              const sr = tfDetail?.subRes[si];
+          <div className="tf-mobile-list">
+            {(q.items || []).map((it, si) => {
+              const labelText = it.label ? `${it.label} ` : `${si + 1}. `;
+              if (isReview && tfDetail) {
+                const sr = tfDetail.subRes[si];
+                return (
+                  <div key={si} className="tf-mobile-item">
+                    <div className="tf-mobile-text">
+                      <strong>{labelText}</strong>
+                      <MathText text={it.text || ''} />
+                    </div>
+                    <div className="tf-mobile-review">
+                      <span>
+                        Đáp án:{' '}
+                        <strong style={{ color: sr.correct ? 'var(--ok)' : 'var(--bad)' }}>
+                          {sr.correct ? 'Đúng' : 'Sai'}
+                        </strong>
+                      </span>
+                      <span>
+                        Bạn chọn:{' '}
+                        {sr.user === null ? (
+                          <span style={{ color: 'var(--mu)' }}>—</span>
+                        ) : (
+                          <strong style={{ color: sr.ok ? 'var(--ok)' : 'var(--bad)' }}>
+                            {sr.user ? 'Đúng' : 'Sai'} {sr.ok ? '✓' : '✗'}
+                          </strong>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
+
               const val = tfCur[String(si)];
               return (
-                <div key={si} className="border border-[var(--bd)] rounded-[10px] p-3 bg-white">
-                  <div className="text-[14.5px] leading-relaxed mb-2.5 overflow-x-auto overflow-y-hidden">
-                    <strong>{lbl}</strong><MathText text={it.text} />
+                <div key={si} className="tf-mobile-item">
+                  <div className="tf-mobile-text">
+                    <strong>{labelText}</strong>
+                    <MathText text={it.text || ''} />
                   </div>
-                  {sr ? (
-                    <div className="flex justify-between gap-2 pt-2 border-t border-dashed border-[var(--bd)] text-[13px]">
-                      <span>Đáp án: <strong style={{ color: sr.correct ? 'var(--ok)' : 'var(--bad)' }}>{sr.correct ? 'Đúng' : 'Sai'}</strong></span>
-                      <span>Bạn: <strong style={{ color: sr.user === null ? 'var(--mu)' : sr.ok ? 'var(--ok)' : 'var(--bad)' }}>{sr.user === null ? '—' : `${sr.user ? 'Đúng' : 'Sai'} ${sr.ok ? '✓' : '✗'}`}</strong></span>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 gap-2">
-                      <button type="button" className={`tf-btn min-h-[42px] ${val === true ? 'active-t' : ''}`} onClick={() => onSetTf?.(numStr, String(si), true)}>Đúng</button>
-                      <button type="button" className={`tf-btn min-h-[42px] ${val === false ? 'active-f' : ''}`} onClick={() => onSetTf?.(numStr, String(si), false)}>Sai</button>
-                    </div>
-                  )}
+                  <div className="tf-mobile-actions">
+                    <button
+                      type="button"
+                      className={`tf-btn ${val === true ? 'active-t' : ''}`}
+                      onClick={() => onSetTf?.(numStr, String(si), true)}
+                      aria-pressed={val === true}
+                    >
+                      Đúng
+                    </button>
+                    <button
+                      type="button"
+                      className={`tf-btn ${val === false ? 'active-f' : ''}`}
+                      onClick={() => onSetTf?.(numStr, String(si), false)}
+                      aria-pressed={val === false}
+                    >
+                      Sai
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -157,107 +282,211 @@ export const QuestionCard = memo(function QuestionCard({
         </>
       )}
 
+      {/* PART II: MULTIPLE CHOICE */}
       {q.type === 'mcq' && (
-        <div className="grid gap-2.5 sm:grid-cols-2 mcq-grid-print">
-          {q.options.map((opt) => {
-            const k = opt.key.toUpperCase();
+        <div className="mcq-grid">
+          {(q.options || []).map((opt) => {
+            const k = String(opt.key).toUpperCase();
             let cls = 'mcq-opt';
-            if (mcqDetail) {
+            if (isReview && mcqDetail) {
               if (k === mcqDetail.correct) cls += ' res-ok';
-              else if (k === mcqDetail.user) cls += ' res-bad';
-            } else if (mcqCur === k) cls += ' selected';
+              else if (k === mcqDetail.user && k !== mcqDetail.correct) cls += ' res-bad';
+            } else if (mcqCur === k) {
+              cls += ' selected';
+            }
             return (
-              <button key={k} type="button" className={cls} disabled={isReview} onClick={() => !isReview && onSetMcq?.(numStr, k)}>
+              <button
+                key={k}
+                type="button"
+                className={cls}
+                disabled={isReview}
+                onClick={() => !isReview && onSetMcq?.(numStr, k)}
+                aria-pressed={!isReview ? mcqCur === k : undefined}
+              >
                 <span className="mcq-key">{k}</span>
-                <MathText text={opt.text} className="min-w-0 flex-1 overflow-x-auto overflow-y-hidden" />
+                <MathText text={opt.text || ''} className="mcq-text" />
               </button>
             );
           })}
         </div>
       )}
 
+      {/* PART III: MATCHING */}
       {q.type === 'match' && (
         <>
-          <table className="match-table mb-3 hidden sm:table match-table-print">
-            <thead><tr><th>Cột I</th><th>Cột II</th></tr></thead>
+          <table className="match-table match-table-desktop">
+            <thead>
+              <tr>
+                <th>Cột I</th>
+                <th>Cột II</th>
+              </tr>
+            </thead>
             <tbody>
               <tr>
-                <td className="w-1/2 align-top">{q.col1.map((c) => <div key={c.id} className="mb-1.5 last:mb-0 overflow-x-auto overflow-y-hidden"><strong>{c.id}.</strong> <MathText text={c.text} /></div>)}</td>
-                <td className="w-1/2 align-top">{q.col2.map((c) => <div key={c.key} className="mb-1.5 last:mb-0 overflow-x-auto overflow-y-hidden"><strong>{c.key}.</strong> <MathText text={c.text} /></div>)}</td>
+                <td>
+                  {(q.col1 || []).map((c) => (
+                    <div key={c.id} className="match-item">
+                      <strong>{c.id}.</strong> <MathText text={c.text || ''} />
+                    </div>
+                  ))}
+                </td>
+                <td>
+                  {(q.col2 || []).map((c) => (
+                    <div key={c.key} className="match-item">
+                      <strong>{c.key}.</strong> <MathText text={c.text || ''} />
+                    </div>
+                  ))}
+                </td>
               </tr>
             </tbody>
           </table>
 
-          <div className="flex flex-col gap-2.5 mb-3 sm:hidden match-mobile-hide">
-            {([['Cột I', q.col1.map((c) => [c.id, c.text])], ['Cột II', q.col2.map((c) => [c.key, c.text])]] as [string, string[][]][]).map(([title, list]) => (
-              <div key={title} className="border border-[var(--bd)] rounded-[10px] overflow-hidden bg-white">
-                <div className="bg-[var(--surface-2)] text-[var(--pri)] text-[12.5px] font-bold px-3 py-1.5 border-b border-[var(--bd)]">{title}</div>
-                <div className="p-3 text-[14px] space-y-1.5">{list.map(([k, t]) => <div key={k} className="overflow-x-auto overflow-y-hidden"><strong>{k}.</strong> <MathText text={t} /></div>)}</div>
+          <div className="match-mobile">
+            <div className="match-mobile-col">
+              <div className="match-mobile-hdr">Cột I</div>
+              <div className="match-mobile-body">
+                {(q.col1 || []).map((c) => (
+                  <div key={c.id} className="match-item">
+                    <strong>{c.id}.</strong> <MathText text={c.text || ''} />
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+            <div className="match-mobile-col">
+              <div className="match-mobile-hdr">Cột II</div>
+              <div className="match-mobile-body">
+                {(q.col2 || []).map((c) => (
+                  <div key={c.key} className="match-item">
+                    <strong>{c.key}.</strong> <MathText text={c.text || ''} />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-[var(--surface-2)] border border-[var(--bd)] rounded-[10px] p-3">
-            {q.col1.map((c) => {
-              const id = String(c.id);
-              const sr = matchDetail?.subRes[id];
-              if (sr) {
+          {isReview && matchDetail ? (
+            <div className="match-picks">
+              {(q.col1 || []).map((c) => {
+                const id = String(c.id);
+                const sr = matchDetail.subRes[id];
+                const col = sr.ok ? 'var(--ok)' : sr.user ? 'var(--bad)' : 'var(--mu)';
                 return (
                   <div key={id} className="text-center text-[13px]">
-                    <div className="font-bold text-[var(--pri)]">Ý {id}</div>
-                    <div className="font-extrabold" style={{ color: sr.ok ? 'var(--ok)' : sr.user ? 'var(--bad)' : 'var(--mu)' }}>
+                    <div className="font-bold" style={{ color: 'var(--pri)' }}>
+                      Ý {id}
+                    </div>
+                    <div className="font-extrabold" style={{ color: col }}>
                       Bạn: {sr.user || '—'} {sr.ok ? '✓' : '✗'}
                     </div>
-                    <div className="text-[12px] text-[var(--pri)]">ĐA: <strong>{sr.correct}</strong></div>
+                    <div className="text-[12px]" style={{ color: 'var(--pri)' }}>
+                      Đáp án: <strong>{sr.correct}</strong>
+                    </div>
                   </div>
                 );
-              }
-              return (
-                <div key={id}>
-                  <label htmlFor={`m-${num}-${id}`} className="block text-[12px] font-bold text-[var(--pri)] text-center mb-1">Ý {id} →</label>
-                  <select id={`m-${num}-${id}`} className="select text-center font-bold" value={matchCur[id] || ''} onChange={(e) => onSetMatch?.(numStr, id, e.target.value)}>
-                    <option value="">—</option>
-                    {q.col2.map((o) => <option key={o.key} value={o.key.toUpperCase()}>{o.key.toUpperCase()}</option>)}
-                  </select>
-                </div>
-              );
-            })}
-          </div>
+              })}
+            </div>
+          ) : (
+            <div className="match-picks">
+              {(q.col1 || []).map((c) => {
+                const id = String(c.id);
+                const keys = (q.col2 || []).map((col2Item) => String(col2Item.key).toUpperCase());
+                const picked = matchCur[id] || '';
+                return (
+                  <div key={id}>
+                    <label htmlFor={`m-${num}-${id}`}>Ý {id} →</label>
+                    <select
+                      id={`m-${num}-${id}`}
+                      className={`match-select ${picked ? 'filled' : ''}`}
+                      value={picked}
+                      onChange={(e) => onSetMatch?.(numStr, id, e.target.value)}
+                    >
+                      <option value="">—</option>
+                      {keys.map((k) => (
+                        <option key={k} value={k}>
+                          {k}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </>
       )}
 
-      {q.type === 'short' && (
-        <div className="flex flex-wrap items-center gap-3 bg-[var(--surface-2)] border border-[var(--bd)] rounded-[10px] p-3">
-          {shortDetail ? (
-            <>
-              <span className="text-[12px] font-extrabold text-[var(--pri)]">BẠN NHẬP:</span>
-              <strong style={{ color: shortDetail.status === 'correct' ? 'var(--ok)' : shortDetail.status === 'wrong' ? 'var(--bad)' : 'var(--mu)' }}>
+      {/* PART IV: SHORT ANSWER */}
+      {q.type === 'short' &&
+        (isReview && shortDetail ? (
+          <div className="short-box">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="short-lbl">BẠN NHẬP:</span>
+              <strong
+                className="text-[15.5px]"
+                style={{
+                  color:
+                    shortDetail.status === 'correct'
+                      ? 'var(--ok)'
+                      : shortDetail.status === 'wrong'
+                        ? 'var(--bad)'
+                        : 'var(--mu)',
+                }}
+              >
                 {shortDetail.user || '(Bỏ trống)'}
               </strong>
-              <span className="text-[12px] font-extrabold text-[var(--pri)] sm:ml-4">ĐÁP ÁN:</span>
-              <strong style={{ color: 'var(--ok)' }}>{shortDetail.correct}</strong>
-            </>
-          ) : (
-            <>
-              <span className="text-[12px] font-extrabold text-[var(--pri)]">KẾT QUẢ:</span>
-              <input
-                type="text"
-                className="input sm:max-w-[220px] font-bold"
-                placeholder="VD: -2,5 hoặc 18"
-                value={shortCur}
-                autoComplete="off"
-                onChange={(e) => onSetShort?.(numStr, e.target.value)}
-                aria-label={`Đáp án câu ${num}`}
-              />
-              <span className="text-[12.5px] text-[var(--mu)]">Chấp nhận dấu (,) và (.)</span>
-            </>
-          )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 sm:ml-4">
+              <span className="short-lbl">ĐÁP ÁN:</span>
+              <strong className="text-[15.5px]" style={{ color: 'var(--ok)' }}>
+                {shortDetail.correct}
+              </strong>
+            </div>
+          </div>
+        ) : (
+          <div className="short-box">
+            <span className="short-lbl">KẾT QUẢ:</span>
+            <input
+              type="text"
+              className="input"
+              placeholder="VD: -2,5 hoặc 18"
+              value={shortCur}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => onSetShort?.(numStr, e.target.value)}
+              aria-label={`Đáp án câu ${num}`}
+            />
+            <span className="text-[12.5px]" style={{ color: 'var(--mu)' }}>
+              Chấp nhận cả dấu phẩy (,) và dấu chấm (.)
+            </span>
+          </div>
+        ))}
+
+      {/* Admin live answer peek while inside ExamRoom */}
+      {revealAnswer && !isReview && (
+        <div className="q-answer-peek">
+          <strong>Đáp án chuẩn:</strong>{' '}
+          {q.type === 'tf' &&
+            (q.items || [])
+              .map((it, si) => `${it.label || `${si + 1})`} ${q.answer[si] ? 'Đúng' : 'Sai'}`)
+              .join(' · ')}
+          {q.type === 'mcq' && String(q.answer).toUpperCase()}
+          {q.type === 'match' &&
+            (q.col1 || [])
+              .map((c) => `${c.id} → ${q.answer[String(c.id)] || '—'}`)
+              .join(' · ')}
+          {q.type === 'short' && String(q.answer)}
         </div>
       )}
 
-      {isReview && q.explanation && (
-        <div className="mt-3 p-3 bg-[var(--surface-2)] border border-[var(--bd)] border-l-[3px] border-l-[var(--brand)] rounded-lg text-[14px] text-[var(--tx-2)] overflow-x-auto overflow-y-hidden">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand)] mb-1">Gợi ý / Lời giải</div>
+      {/* Explanation shown in review mode or Admin answer peek */}
+      {(isReview || revealAnswer) && q.explanation && (
+        <div className="qexplanation">
+          <div
+            className="text-[11.5px] font-bold uppercase tracking-wider mb-1"
+            style={{ color: 'var(--brand)' }}
+          >
+            Gợi ý / Lời giải
+          </div>
           <MathText text={q.explanation} as="div" />
         </div>
       )}

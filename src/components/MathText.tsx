@@ -7,12 +7,19 @@ interface MathTextProps {
   className?: string;
 }
 
-const DELIMITERS = [
-  { left: '$$', right: '$$', display: true },
-  { left: '$', right: '$', display: false },
-];
+const KATEX_OPTIONS = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '$', right: '$', display: false },
+  ],
+  throwOnError: false,
+} as const;
 
-export const MathText = memo(function MathText({ text, as = 'span', className }: MathTextProps) {
+export const MathText = memo(function MathText({
+  text,
+  as = 'span',
+  className,
+}: MathTextProps) {
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -24,12 +31,34 @@ export const MathText = memo(function MathText({ text, as = 'span', className }:
         typeof renderMathInElement === 'function'
           ? renderMathInElement
           : (renderMathInElement as unknown as { default?: typeof renderMathInElement })?.default;
-      fn?.(el, { delimiters: DELIMITERS, throwOnError: false });
+      if (typeof fn === 'function') {
+        fn(el, {
+          delimiters: [...KATEX_OPTIONS.delimiters],
+          throwOnError: KATEX_OPTIONS.throwOnError,
+        });
+      }
     } catch {
-      // Keep plain text fallback
+      // Fallback safely to raw text if KaTeX encounters unexpected input
     }
   }, [text]);
 
-  const Tag = as;
-  return <Tag ref={(n) => { ref.current = n; }} className={className} />;
+  if (as === 'div') {
+    return (
+      <div
+        ref={(node) => {
+          ref.current = node;
+        }}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <span
+      ref={(node) => {
+        ref.current = node;
+      }}
+      className={className}
+    />
+  );
 });

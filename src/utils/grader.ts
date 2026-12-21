@@ -1,101 +1,222 @@
-import type { GradeResult, GradeStatus, QuestionGradeDetail, QuestionUserAnswer, UserAnswers, VsatExam, VsatQuestion } from '../types/vsat';
+import type {
+  GradeResult,
+  GradeStatus,
+  MatchSubResult,
+  QuestionGradeDetail,
+  QuestionUserAnswer,
+  TfSubResult,
+  UserAnswers,
+  VsatExam,
+  VsatQuestion,
+} from '../types/vsat';
 
-const norm = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, '').replace(',', '.').toLowerCase();
-const round2 = (n: number) => Number(n.toFixed(2));
+export function normNum(v: unknown): string {
+  return String(v ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(',', '.')
+    .toLowerCase();
+}
 
 export function formatTime(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
-export function isAnswered(q: VsatQuestion, val: QuestionUserAnswer): boolean {
-  if (val == null) return false;
-  return q.type === 'tf' || q.type === 'match'
-    ? typeof val === 'object' && Object.keys(val).length > 0
-    : String(val).trim() !== '';
+export function formatDurationLabel(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  if (s < 60) return `${s} giây`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return `${h}g ${m}p`;
+  return `${m} phút`;
 }
 
-export function countAnswered(exam: VsatExam, ua: UserAnswers): number {
-  return exam.questions.reduce((n, q, i) => n + (isAnswered(q, ua[String(q.number || i + 1)]) ? 1 : 0), 0);
+export function formatPercent(score: number, maxScore: number): number {
+  if (!maxScore || maxScore <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((score / maxScore) * 100)));
 }
 
-// V-SAT 150-point grader: TF [0,1,2,3,6], MCQ 6, Match 1.5/pair, Short 6
-export function gradeVsat(exam: VsatExam, answers: UserAnswers): GradeResult {
-  const part = { tf: 0, mcq: 0, match: 0, short: 0 };
+export interface MasteryTier {
+  label: string;
+  chipClass: 'chip-ok' | 'chip-blue' | 'chip-warn' | 'chip-bad';
+  color: string;
+}
+
+export function getMasteryTier(score: number, maxScore: number): MasteryTier {
+  const pct = formatPercent(score, maxScore);
+  if (pct >= 85) {
+    return { label: 'Xuất sắc', chipClass: 'chip-ok', color: 'var(--ok)' };
+  }
+  if (pct >= 70) {
+    return { label: 'Khá giỏi', chipClass: 'chip-blue', color: 'var(--brand)' };
+  }
+  if (pct >= 50) {
+    return { label: 'Đạt yêu cầu', chipClass: 'chip-warn', color: 'var(--warn)' };
+  }
+  return { label: 'Cần củng cố', chipClass: 'chip-bad', color: 'var(--bad)' };
+}
+
+export function isQuestionAnswered(qObj: VsatQuestion, val: QuestionUserAnswer): boolean {
+  if (val === undefined || val === null) return false;
+  if (qObj.type === 'tf' || qObj.type === 'match') {
+    return typeof val === 'object' && Object.keys(val).length > 0;
+  }
+  return String(val).trim() !== '';
+}
+
+export function countAnswered(exam: VsatExam | null | undefined, ua: UserAnswers): number {
+  if (!exam || !exam.questions) return 0;
+  return exam.questions.reduce((acc, q, idx) => {
+    const num = String(q.number || idx + 1);
+    return acc + (isQuestionAnswered(q, ua[num]) ? 1 : 0);
+  }, 0);
+}
+
+/**
+ * Official V-SAT 2027 150-point auto-grader:
+ * - Part I (tf, Q1-9): 1/4 = 1pt, 2/4 = 2pts, 3/4 = 3pts, 4/4 = 6pts
+ * - Part II (mcq, Q10-15): correct = 6pts
+ * - Part III (match, Q16-20): each correct pair = 1.5pts
+ * - Part IV (short, Q21-25): correct = 6pts (accepts both ',' and '.' decimal separators)
+ */
+export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult {
+  let totalPts = 0;
+  let p1Pts = 0;
+  let p2Pts = 0;
+  let p3Pts = 0;
+  let p4Pts = 0;
+  let p1Max = 0;
+  let p2Max = 0;
+  let p3Max = 0;
+  let p4Max = 0;
   let fullCorrectQs = 0;
   const details: QuestionGradeDetail[] = [];
+  const qs = exam.questions || [];
 
-  exam.questions.forEach((q, idx) => {
+  qs.forEach((q, idx) => {
     const num = Number(q.number || idx + 1);
-    const ua = answers[String(num)];
+    const ua = userAnswers[String(num)];
+    let earned = 0;
     const maxPts = 6;
+    let status: GradeStatus = 'blank';
 
     if (q.type === 'tf') {
-      const map = ua && typeof ua === 'object' ? (ua as Record<string, boolean>) : {};
-      let right = 0;
-      let any = false;
-      const subRes = q.items.map((it, si) => {
-        const raw = map[String(si)];
-        const user = raw === true || raw === false ? raw : null;
-        if (user !== null) any = true;
-        const correct = Boolean(q.answer[si]);
-        const ok = user === correct;
-        if (ok) right++;
-        return { label: it.label || `${si + 1})`, user, correct, ok };
+      p1Max += maxPts;
+      const tfUa = ua && typeof ua === 'object' ? (ua as Record<string, boolean>) : null;
+      let rightSubs = 0;
+      let answeredAny = false;
+      const subRes: TfSubResult[] = [];
+
+      (q.items || []).forEach((it, si) => {
+        const rawVal = tfUa ? tfUa[String(si)] : undefined;
+        const uv = rawVal === true || rawVal === false ? rawVal : null;
+        if (uv !== null) answeredAny = true;
+        const corr = Boolean(q.answer[si]);
+        const ok = uv === corr;
+        if (ok) rightSubs++;
+        subRes.push({
+          label: it.label || `${si + 1})`,
+          user: uv,
+          correct: corr,
+          ok,
+        });
       });
-      const earned = [0, 1, 2, 3, 6][Math.min(4, right)];
-      const status: GradeStatus = right === q.items.length ? 'correct' : any ? 'partial' : 'blank';
-      if (status === 'correct') fullCorrectQs++;
-      part.tf += earned;
-      details.push({ num, type: 'tf', earned, maxPts, status, subRes });
+
+      earned = [0, 1, 2, 3, 6][Math.min(4, rightSubs)];
+      p1Pts += earned;
+      if (rightSubs === (q.items?.length || 4)) {
+        status = 'correct';
+        fullCorrectQs++;
+      } else if (answeredAny) {
+        status = 'partial';
+      }
+      details.push({ num, type: 'tf', earned, maxPts, status, rightSubs, subRes });
     } else if (q.type === 'mcq') {
-      const user = typeof ua === 'string' ? ua.trim().toUpperCase() : '';
-      const correct = String(q.answer).trim().toUpperCase();
-      const status: GradeStatus = !user ? 'blank' : user === correct ? 'correct' : 'wrong';
-      const earned = status === 'correct' ? 6 : 0;
-      if (earned) fullCorrectQs++;
-      part.mcq += earned;
-      details.push({ num, type: 'mcq', earned, maxPts, status, user, correct });
+      p2Max += maxPts;
+      const uv = typeof ua === 'string' ? ua.trim().toUpperCase() : '';
+      const corr = String(q.answer).trim().toUpperCase();
+      if (!uv) {
+        status = 'blank';
+      } else if (uv === corr) {
+        earned = 6;
+        status = 'correct';
+        fullCorrectQs++;
+      } else {
+        status = 'wrong';
+      }
+      p2Pts += earned;
+      details.push({ num, type: 'mcq', earned, maxPts, status, user: uv, correct: corr });
     } else if (q.type === 'match') {
-      const map = ua && typeof ua === 'object' ? (ua as Record<string, string>) : {};
-      let right = 0;
-      let any = false;
-      const subRes: Record<string, { user: string; correct: string; ok: boolean }> = {};
-      q.col1.forEach((c) => {
+      p3Max += maxPts;
+      const matchUa = ua && typeof ua === 'object' ? (ua as Record<string, string>) : null;
+      let rightSubs = 0;
+      let answeredAny = false;
+      const subRes: Record<string, MatchSubResult> = {};
+
+      (q.col1 || []).forEach((c) => {
         const id = String(c.id);
-        const user = map[id] ? String(map[id]).trim().toUpperCase() : '';
-        if (user) any = true;
-        const correct = q.answer[id] ? String(q.answer[id]).trim().toUpperCase() : '';
-        const ok = Boolean(user && user === correct);
-        if (ok) right++;
-        subRes[id] = { user, correct, ok };
+        const uv = matchUa && matchUa[id] ? String(matchUa[id]).trim().toUpperCase() : '';
+        if (uv) answeredAny = true;
+        const corr = q.answer && q.answer[id] ? String(q.answer[id]).trim().toUpperCase() : '';
+        const ok = Boolean(uv && uv === corr);
+        if (ok) rightSubs++;
+        subRes[id] = { user: uv, correct: corr, ok };
       });
-      const earned = right * 1.5;
-      const status: GradeStatus = right === q.col1.length ? 'correct' : any ? 'partial' : 'blank';
-      if (status === 'correct') fullCorrectQs++;
-      part.match += earned;
-      details.push({ num, type: 'match', earned, maxPts, status, subRes });
-    } else {
-      const user = ua != null ? String(ua).trim() : '';
-      const correct = String(q.answer).trim();
-      const nu = norm(user);
-      const nc = norm(correct);
-      const eq = nu === nc || (nu !== '' && nc !== '' && !Number.isNaN(+nu) && !Number.isNaN(+nc) && Math.abs(+nu - +nc) < 1e-6);
-      const status: GradeStatus = !user ? 'blank' : eq ? 'correct' : 'wrong';
-      const earned = status === 'correct' ? 6 : 0;
-      if (earned) fullCorrectQs++;
-      part.short += earned;
-      details.push({ num, type: 'short', earned, maxPts, status, user, correct });
+
+      earned = rightSubs * 1.5;
+      p3Pts += earned;
+      if (q.col1 && rightSubs === q.col1.length) {
+        status = 'correct';
+        fullCorrectQs++;
+      } else if (answeredAny) {
+        status = 'partial';
+      }
+      details.push({ num, type: 'match', earned, maxPts, status, rightSubs, subRes });
+    } else if (q.type === 'short') {
+      p4Max += maxPts;
+      const uv = ua !== undefined && ua !== null ? String(ua).trim() : '';
+      const corr = String(q.answer).trim();
+      if (!uv) {
+        status = 'blank';
+      } else {
+        const nU = normNum(uv);
+        const nC = normNum(corr);
+        const eq =
+          nU === nC ||
+          (nU !== '' &&
+            nC !== '' &&
+            !Number.isNaN(Number(nU)) &&
+            !Number.isNaN(Number(nC)) &&
+            Math.abs(Number(nU) - Number(nC)) < 1e-6);
+        if (eq) {
+          earned = 6;
+          status = 'correct';
+          fullCorrectQs++;
+        } else {
+          status = 'wrong';
+        }
+      }
+      p4Pts += earned;
+      details.push({ num, type: 'short', earned, maxPts, status, user: uv, correct: corr });
     }
+
+    totalPts += earned;
   });
 
   return {
-    totalPts: round2(part.tf + part.mcq + part.match + part.short),
-    maxScore: exam.questions.length * 6,
-    p1Pts: round2(part.tf),
-    p2Pts: round2(part.mcq),
-    p3Pts: round2(part.match),
-    p4Pts: round2(part.short),
+    totalPts: Number(totalPts.toFixed(2)),
+    maxScore: qs.length * 6,
+    p1Pts: Number(p1Pts.toFixed(2)),
+    p2Pts: Number(p2Pts.toFixed(2)),
+    p3Pts: Number(p3Pts.toFixed(2)),
+    p4Pts: Number(p4Pts.toFixed(2)),
+    p1Max,
+    p2Max,
+    p3Max,
+    p4Max,
     fullCorrectQs,
     details,
   };

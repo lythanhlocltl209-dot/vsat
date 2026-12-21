@@ -1,56 +1,113 @@
-import { BookOpen, History } from 'lucide-react';
+import { BookOpen, History, Moon, Shield, ShieldCheck, Sun } from 'lucide-react';
+import type { ThemeMode } from '../types/vsat';
 import { PiscesIcon } from './PiscesIcon';
 
 interface HeaderProps {
   route: string;
+  brandTitle: string;
+  brandSub: string;
   totalExams: number;
   totalAttempts: number;
+  isAdmin: boolean;
+  theme: ThemeMode;
   onNavigate: (route: string) => void;
+  onToggleTheme: () => void;
 }
 
-export function Header({ route, totalExams, totalAttempts, onNavigate }: HeaderProps) {
+export function Header({
+  route,
+  brandTitle,
+  brandSub,
+  totalExams,
+  totalAttempts,
+  isAdmin,
+  theme,
+  onNavigate,
+  onToggleTheme,
+}: HeaderProps) {
   const isExams = route === '/exams' || route === '/';
   const isHist = route === '/history';
-  const navCls = (active: boolean) =>
-    `inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[10px] border text-[13.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
-      active
-        ? 'bg-[var(--pri-soft)] text-[var(--pri)] border-[var(--ltl-bd)]'
-        : 'bg-transparent text-[var(--tx-2)] border-transparent hover:bg-slate-100 hover:text-[var(--pri)]'
-    }`;
+  const isAdminRoute = route === '/admin';
+
+  const systemPrefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const renderedDark = theme === 'dark' || (theme === 'system' && systemPrefersDark);
 
   return (
-    <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-[var(--bd)] no-print">
-      <div className="max-w-[1200px] mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+    <header className="topbar no-print">
+      <div className="topbar-inner">
         <a
+          className="brand"
           href="#/exams"
-          className="inline-flex items-center gap-2.5 no-underline shrink-0"
-          onClick={(e) => { e.preventDefault(); onNavigate('/exams'); }}
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate('/exams');
+          }}
         >
-          <span className="w-9 h-9 rounded-[10px] bg-gradient-to-br from-[#003d8e] to-[#0079bc] text-white inline-flex items-center justify-center shadow-sm">
+          <span className="brand-mark">
             <PiscesIcon size={20} />
           </span>
-          <span className="flex flex-col leading-tight">
-            <span className="font-extrabold text-[15px] text-[var(--pri)] whitespace-nowrap">V-SAT 2027 Toán</span>
-            <span className="text-[11px] font-semibold text-[var(--brand)] whitespace-nowrap">Lý Vân Phong – LTL</span>
+          <span className="brand-text">
+            <span className="brand-title">{brandTitle}</span>
+            <span className="brand-sub">{brandSub}</span>
           </span>
         </a>
 
-        <nav className="flex items-center gap-1.5" aria-label="Điều hướng chính">
-          <button type="button" className={navCls(isExams)} onClick={() => onNavigate('/exams')} aria-label="Kho đề">
-            <BookOpen size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Kho đề</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${isExams ? 'bg-[var(--pri)] text-white' : 'bg-slate-200 text-slate-700'}`}>
-              {totalExams}
-            </span>
+        <div className="header-right">
+          <nav className="nav-group" aria-label="Điều hướng chính">
+            <button
+              type="button"
+              className="nav-btn"
+              aria-current={isExams ? 'page' : undefined}
+              onClick={() => onNavigate('/exams')}
+              aria-label="Kho đề"
+            >
+              <BookOpen size={15} aria-hidden="true" />
+              <span className="nav-label">Kho đề</span>
+              <span className="badge-count">{totalExams}</span>
+            </button>
+
+            <button
+              type="button"
+              className="nav-btn"
+              aria-current={isHist ? 'page' : undefined}
+              onClick={() => onNavigate('/history')}
+              aria-label="Lịch sử làm bài"
+            >
+              <History size={15} aria-hidden="true" />
+              <span className="nav-label">Lịch sử</span>
+              <span className="badge-count">{totalAttempts}</span>
+            </button>
+
+            <button
+              type="button"
+              className={`nav-btn ${isAdmin ? 'nav-btn-admin-on' : ''}`}
+              aria-current={isAdminRoute ? 'page' : undefined}
+              onClick={() => onNavigate('/admin')}
+              aria-label={isAdmin ? 'Trang quản trị (đã mở khóa)' : 'Đăng nhập quản trị'}
+              title={isAdmin ? 'Bảng quản trị Admin' : 'Quyền quản trị viên'}
+            >
+              {isAdmin ? (
+                <ShieldCheck size={15} aria-hidden="true" />
+              ) : (
+                <Shield size={15} aria-hidden="true" />
+              )}
+              <span className="nav-label">Quản trị</span>
+              {isAdmin && <span className="badge-admin">Admin</span>}
+            </button>
+          </nav>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleTheme}
+            aria-label={renderedDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+            title={renderedDark ? 'Giao diện sáng' : 'Giao diện tối'}
+          >
+            {renderedDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
-          <button type="button" className={navCls(isHist)} onClick={() => onNavigate('/history')} aria-label="Lịch sử">
-            <History size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Lịch sử</span>
-            <span className={`px-1.5 py-0.5 rounded-full text-[11px] font-bold ${isHist ? 'bg-[var(--pri)] text-white' : 'bg-slate-200 text-slate-700'}`}>
-              {totalAttempts}
-            </span>
-          </button>
-        </nav>
+        </div>
       </div>
     </header>
   );

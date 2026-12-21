@@ -1,102 +1,397 @@
-import { useState } from 'react';
-import { ArrowRight, Clock, Trash2 } from 'lucide-react';
-import { formatTime } from '../utils/grader';
+import { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Award,
+  BarChart3,
+  Clock,
+  FileCheck2,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  formatDurationLabel,
+  formatPercent,
+  formatTime,
+  getMasteryTier,
+} from '../utils/grader';
 import type { AttemptRecord } from '../types/vsat';
+import { ModalDialog } from './ModalDialog';
+import { ScoreTrendChart } from './ScoreCharts';
 
 interface HistoryPageProps {
   attempts: AttemptRecord[];
+  isAdmin: boolean;
   onNavigate: (route: string) => void;
   onClearHistory: () => void;
+  onDeleteAttempt: (attemptId: string) => void;
 }
 
-export function HistoryPage({ attempts, onNavigate, onClearHistory }: HistoryPageProps) {
+export function HistoryPage({
+  attempts,
+  isAdmin,
+  onNavigate,
+  onClearHistory,
+  onDeleteAttempt,
+}: HistoryPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'highest' | 'oldest'>('newest');
+
+  const totalTimeSec = useMemo(
+    () => attempts.reduce((s, a) => s + (a.elapsedSec || 0), 0),
+    [attempts]
+  );
+  const avgScore = useMemo(
+    () =>
+      attempts.length
+        ? (attempts.reduce((s, a) => s + a.score, 0) / attempts.length).toFixed(1)
+        : '—',
+    [attempts]
+  );
+  const bestAttempt = useMemo(() => {
+    if (!attempts.length) return null;
+    return attempts.reduce((best, cur) =>
+      formatPercent(cur.score, cur.maxScore) > formatPercent(best.score, best.maxScore) ? cur : best
+    );
+  }, [attempts]);
+
+  const trendPoints = useMemo(
+    () =>
+      [...attempts]
+        .slice(0, 14)
+        .reverse()
+        .map((a, i) => ({
+          label: `L${i + 1}`,
+          score: a.score,
+          maxScore: a.maxScore,
+          pct: formatPercent(a.score, a.maxScore),
+        })),
+    [attempts]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = attempts.filter(
+      (a) =>
+        !q ||
+        a.examTitle.toLowerCase().includes(q) ||
+        a.submittedAt.toLowerCase().includes(q)
+    );
+    if (sortBy === 'highest') {
+      return [...list].sort(
+        (a, b) => formatPercent(b.score, b.maxScore) - formatPercent(a.score, a.maxScore)
+      );
+    }
+    if (sortBy === 'oldest') {
+      return [...list].reverse();
+    }
+    return list;
+  }, [attempts, query, sortBy]);
 
   return (
     <main className="container">
-      <div className="card px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="room-topbar">
         <div>
-          <h1 className="m-0 text-[18px] font-bold text-[var(--pri)]">Lịch sử làm bài</h1>
-          <div className="text-[12.5px] text-[var(--mu)]">Lưu cục bộ trên trình duyệt · Xem lại &amp; xuất PDF bất cứ lúc nào</div>
+          <h1 className="room-title">Lịch sử làm bài &amp; Tiến bộ</h1>
+          <div className="text-[12.5px] mt-1" style={{ color: 'var(--mu)' }}>
+            Lưu cục bộ trên trình duyệt của bạn · Xem lại bài giải &amp; xuất PDF bất cứ lúc nào
+          </div>
         </div>
         {attempts.length > 0 && (
-          <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmClear(true)}>
-            <Trash2 size={14} /> Xóa lịch sử
+          <button
+            type="button"
+            className="btn btn-danger-soft btn-sm"
+            onClick={() => setConfirmClear(true)}
+          >
+            <Trash2 size={14} aria-hidden="true" /> Xóa tất cả
           </button>
         )}
       </div>
 
       {attempts.length === 0 ? (
-        <div className="card p-10 text-center text-[var(--mu)] border-dashed">
-          <p className="m-0 mb-3 font-semibold text-slate-700">Chưa có lượt làm bài nào.</p>
-          <button type="button" className="btn btn-pri" onClick={() => onNavigate('/exams')}>
-            Chọn đề để bắt đầu <ArrowRight size={15} />
+        <div className="empty-state">
+          <p className="mb-3.5 font-semibold" style={{ color: 'var(--tx-2)' }}>
+            Chưa có lượt làm bài nào. Hãy hoàn thành một đề để xem thống kê và biểu đồ tiến bộ!
+          </p>
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate('/exams')}>
+            Chọn đề để bắt đầu <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       ) : (
         <>
-          <div className="hidden md:block card overflow-x-auto">
-            <table className="w-full border-collapse text-[14px]">
-              <thead>
-                <tr className="bg-[var(--surface-2)] text-[var(--pri)] text-[12.5px] text-left">
-                  <th className="px-4 py-3 border-b border-[var(--bd)]">Đề thi</th>
-                  <th className="px-4 py-3 border-b border-[var(--bd)]">Điểm</th>
-                  <th className="px-4 py-3 border-b border-[var(--bd)]">Tối đa</th>
-                  <th className="px-4 py-3 border-b border-[var(--bd)]">Thời gian</th>
-                  <th className="px-4 py-3 border-b border-[var(--bd)]">Ngày nộp</th>
-                  <th className="px-4 py-3 border-b border-[var(--bd)] text-right">Chi tiết</th>
-                </tr>
-              </thead>
-              <tbody>
-                {attempts.map((a) => (
-                  <tr key={a.id} className="border-b last:border-b-0 border-slate-100">
-                    <td className="px-4 py-3 font-bold text-[var(--pri)]">{a.examTitle}</td>
-                    <td className="px-4 py-3 font-extrabold text-[var(--ok)] tabular-nums">{a.score}/{a.maxScore}</td>
-                    <td className="px-4 py-3 tabular-nums">{a.fullCorrectQs}/{a.totalQ} câu</td>
-                    <td className="px-4 py-3 tabular-nums">{formatTime(a.elapsedSec)}</td>
-                    <td className="px-4 py-3 text-[13px] text-[var(--mu)]">{a.submittedAt}</td>
-                    <td className="px-4 py-3 text-right">
-                      <button type="button" className="btn btn-sec btn-sm" onClick={() => onNavigate(`/result/${a.id}`)}>Xem &amp; PDF</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Summary KPI Strip */}
+          <section className="kpi-grid" aria-label="Thống kê lịch sử làm bài">
+            <div className="kpi-card">
+              <div className="kpi-icon blue">
+                <FileCheck2 size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <div className="kpi-val">{attempts.length}</div>
+                <div className="kpi-lbl">Lượt đã nộp</div>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon cyan">
+                <BarChart3 size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <div className="kpi-val">{avgScore}</div>
+                <div className="kpi-lbl">Điểm trung bình</div>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon ok">
+                <Award size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <div className="kpi-val">
+                  {bestAttempt ? `${bestAttempt.score}/${bestAttempt.maxScore}` : '—'}
+                </div>
+                <div className="kpi-lbl">Thành tích cao nhất</div>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-icon warn">
+                <Clock size={20} aria-hidden="true" />
+              </div>
+              <div>
+                <div className="kpi-val">{formatDurationLabel(totalTimeSec)}</div>
+                <div className="kpi-lbl">Tổng thời gian luyện</div>
+              </div>
+            </div>
+          </section>
+
+          {/* Score Trend Line Chart */}
+          {trendPoints.length >= 2 && (
+            <section className="chart-card" aria-label="Biểu đồ xu hướng điểm số">
+              <h2 className="chart-title">Xu hướng điểm số gần đây</h2>
+              <p className="chart-sub">
+                Theo dõi phần trăm điểm đạt được qua {trendPoints.length} lượt nộp bài mới nhất.
+              </p>
+              <ScoreTrendChart points={trendPoints} />
+            </section>
+          )}
+
+          {/* Filter & Sort */}
+          <div className="toolbar-panel">
+            <div className="search-wrap">
+              <Search size={16} className="search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="search-input"
+                placeholder="Tìm theo tên đề hoặc ngày nộp..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Tìm trong lịch sử làm bài"
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="Xóa từ khóa"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="history-sort" className="text-[12.5px] font-bold shrink-0" style={{ color: 'var(--mu)' }}>
+                Sắp xếp:
+              </label>
+              <select
+                id="history-sort"
+                className="select !w-auto min-w-[160px]"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'newest' | 'highest' | 'oldest')}
+              >
+                <option value="newest">Mới nhất trước</option>
+                <option value="highest">Điểm cao nhất</option>
+                <option value="oldest">Cũ nhất trước</option>
+              </select>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-3 md:hidden">
-            {attempts.map((a) => (
-              <article key={a.id} className="card p-4 flex flex-col gap-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="m-0 text-[15px] font-bold text-[var(--pri)]">{a.examTitle}</h2>
-                  <span className="chip chip-ok shrink-0">{a.score}/{a.maxScore}đ</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--mu)]">
-                  <span>Tối đa: <strong>{a.fullCorrectQs}/{a.totalQ}</strong></span>
-                  <span className="inline-flex items-center gap-1 tabular-nums"><Clock size={13} /> {formatTime(a.elapsedSec)}</span>
-                  <span>{a.submittedAt}</span>
-                </div>
-                <button type="button" className="btn btn-sec w-full" onClick={() => onNavigate(`/result/${a.id}`)}>Xem chi tiết &amp; PDF</button>
-              </article>
-            ))}
-          </div>
+          {filtered.length === 0 ? (
+            <div className="empty-state">
+              <p className="m-0 font-semibold" style={{ color: 'var(--tx-2)' }}>
+                Không tìm thấy lượt làm bài nào khớp với từ khóa.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop / Tablet Accessible Table */}
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Bảng lịch sử làm bài"
+                className="table-wrapper table-card-desktop"
+              >
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Đề thi</th>
+                      <th>Kết quả</th>
+                      <th>Số câu tối đa</th>
+                      <th>Thời gian</th>
+                      <th>Ngày nộp</th>
+                      <th style={{ textAlign: 'right' }}>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((att) => {
+                      const pct = formatPercent(att.score, att.maxScore);
+                      const tier = getMasteryTier(att.score, att.maxScore);
+                      return (
+                        <tr key={att.id}>
+                          <td className="font-bold" style={{ color: 'var(--tx)' }}>
+                            {att.examTitle}
+                          </td>
+                          <td>
+                            <div className="flex items-center gap-2">
+                              <span className={`chip ${tier.chipClass}`}>
+                                {att.score}/{att.maxScore}đ ({pct}%)
+                              </span>
+                            </div>
+                          </td>
+                          <td className="tabular-nums">
+                            {att.fullCorrectQs}/{att.totalQ} câu
+                          </td>
+                          <td className="tabular-nums">{formatTime(att.elapsedSec)}</td>
+                          <td className="text-[13px]" style={{ color: 'var(--mu)' }}>
+                            {att.submittedAt}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => onNavigate(`/result/${att.id}`)}
+                              >
+                                Xem &amp; PDF
+                              </button>
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  className="icon-btn icon-btn-sm danger"
+                                  onClick={() => onDeleteAttempt(att.id)}
+                                  title="Xóa lượt này (Admin)"
+                                  aria-label={`Xóa lượt làm ${att.examTitle}`}
+                                >
+                                  <Trash2 size={14} aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Card List */}
+              <div className="history-mobile-list" aria-label="Danh sách lịch sử làm bài">
+                {filtered.map((att) => {
+                  const pct = formatPercent(att.score, att.maxScore);
+                  const tier = getMasteryTier(att.score, att.maxScore);
+                  return (
+                    <article key={att.id} className="history-mobile-card">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="m-0 text-[15px] font-extrabold leading-snug" style={{ color: 'var(--tx)' }}>
+                          {att.examTitle}
+                        </h2>
+                        <span className={`chip ${tier.chipClass} shrink-0`}>
+                          {att.score}/{att.maxScore}đ
+                        </span>
+                      </div>
+
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${pct}%`, background: tier.color }}
+                        />
+                      </div>
+
+                      <div
+                        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]"
+                        style={{ color: 'var(--mu)' }}
+                      >
+                        <span>
+                          Tối đa: <strong style={{ color: 'var(--tx-2)' }}>{att.fullCorrectQs}/{att.totalQ}</strong> câu
+                        </span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock size={13} aria-hidden="true" /> {formatTime(att.elapsedSec)}
+                        </span>
+                        <span>{att.submittedAt}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-secondary flex-1 min-h-[42px]"
+                          onClick={() => onNavigate(`/result/${att.id}`)}
+                        >
+                          Xem chi tiết &amp; PDF
+                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            className="icon-btn danger"
+                            onClick={() => onDeleteAttempt(att.id)}
+                            aria-label={`Xóa lượt làm ${att.examTitle}`}
+                          >
+                            <Trash2 size={15} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </>
       )}
 
-      {confirmClear && (
-        <div className="backdrop no-print" role="dialog" aria-modal="true" onClick={(e) => e.target === e.currentTarget && setConfirmClear(false)}>
-          <div className="modal">
-            <h2 className="m-0 mb-2 text-[19px] font-bold text-[var(--pri)]">Xóa toàn bộ lịch sử?</h2>
-            <p className="m-0 mb-5 text-[14px] text-[var(--tx-2)]">
-              Tất cả <strong>{attempts.length}</strong> lượt nộp bài đã lưu sẽ bị xóa vĩnh viễn.
-            </p>
-            <div className="flex justify-end gap-2">
-              <button type="button" className="btn btn-sec" onClick={() => setConfirmClear(false)}>Hủy</button>
-              <button type="button" className="btn btn-danger" onClick={() => { setConfirmClear(false); onClearHistory(); }}>Xóa lịch sử</button>
-            </div>
-          </div>
+      {/* Confirm Clear History Native Dialog */}
+      <ModalDialog
+        open={confirmClear}
+        onClose={() => setConfirmClear(false)}
+        ariaLabelledBy="clear-history-title"
+      >
+        <h1 id="clear-history-title" className="dialog-title">
+          Xóa toàn bộ lịch sử làm bài?
+        </h1>
+        <p className="m-0 mb-5 text-[14.5px]" style={{ color: 'var(--tx-2)' }}>
+          Tất cả <strong>{attempts.length}</strong> lượt nộp bài đã lưu trên trình duyệt này sẽ bị xóa vĩnh viễn.
+        </p>
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            autoFocus
+            onClick={() => setConfirmClear(false)}
+          >
+            Hủy
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger-soft"
+            onClick={() => {
+              setConfirmClear(false);
+              onClearHistory();
+            }}
+          >
+            Xóa lịch sử
+          </button>
         </div>
-      )}
+      </ModalDialog>
     </main>
   );
 }
