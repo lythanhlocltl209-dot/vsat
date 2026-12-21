@@ -146,6 +146,8 @@ export interface AttemptRecord {
   elapsedSec: number;
   submittedAt: string;
   submittedTs?: number;
+  converted10?: number;
+  joke?: string;
   answers: UserAnswers;
 }
 

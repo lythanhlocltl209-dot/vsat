@@ -11,7 +11,8 @@ import {
   updateAdminPin,
   verifyAdminPin,
 } from './utils/adminAuth';
-import { gradeVsat } from './utils/grader';
+import jokesData from './data/vsat_jokes_5000.json';
+import { convertVsatTo10, getJokeBucketKey, gradeVsat } from './utils/grader';
 import {
   applyThemePreference,
   DEFAULT_SETTINGS,
@@ -229,6 +230,9 @@ export default function App() {
 
       const elapsedSec = Math.max(1, exam.durationMinutes * 60 - current.remainingSec);
       const graded = gradeVsat(exam, current.answers);
+      const converted10 = convertVsatTo10(graded.totalPts);
+      const jokePool = (jokesData as Record<string, string[]>)[getJokeBucketKey(converted10)] ?? [];
+      const joke = jokePool.length ? jokePool[Math.floor(Math.random() * jokePool.length)] : '';
       const attempt: AttemptRecord = {
         id: `att-${Date.now()}`,
         examId: exam.id,
@@ -240,6 +244,8 @@ export default function App() {
         elapsedSec,
         submittedAt: new Date().toLocaleString('vi-VN'),
         submittedTs: Date.now(),
+        converted10,
+        joke,
         answers: JSON.parse(JSON.stringify(current.answers)),
       };
 

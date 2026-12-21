@@ -8,7 +8,14 @@ import {
   X,
 } from 'lucide-react';
 import { WM_URL } from '../data/watermarks';
-import { formatPercent, formatTime, getMasteryTier, gradeVsat } from '../utils/grader';
+import {
+  convertVsatTo10,
+  formatPercent,
+  formatScore10Vi,
+  formatTime,
+  getMasteryTier,
+  gradeVsat,
+} from '../utils/grader';
 import {
   loadStudentMeta,
   safeDriveId,
@@ -112,6 +119,7 @@ export function ResultPage({
   const incorrectCount = graded.details.filter((d) => d.status !== 'correct').length;
   const pct = formatPercent(graded.totalPts, graded.maxScore);
   const tier = getMasteryTier(graded.totalPts, graded.maxScore);
+  const converted10 = attempt.converted10 ?? convertVsatTo10(graded.totalPts);
 
   const partBreakdown = [
     { label: 'Phần I · Đúng / Sai', pts: graded.p1Pts, max: graded.p1Max, color: 'var(--pri-light)' },
@@ -285,6 +293,17 @@ export function ResultPage({
           >
             {exam.title}
           </h1>
+          <div className="text-[0.95rem] font-semibold mt-1" style={{ color: 'var(--tx)' }}>
+            Quy đổi thang 10: {formatScore10Vi(converted10)}/10
+          </div>
+          {attempt.joke && (
+            <p
+              className="m-0 mt-1 mb-1.5 text-[0.95rem] font-bold leading-snug"
+              style={{ color: 'var(--pri)' }}
+            >
+              {attempt.joke}
+            </p>
+          )}
           <div className="text-[0.82rem]" style={{ color: 'var(--mu)' }}>
             Thời gian: <strong>{formatTime(attempt.elapsedSec)}</strong> · Nộp lúc {attempt.submittedAt}
           </div>

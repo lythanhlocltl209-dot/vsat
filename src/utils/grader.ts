@@ -221,3 +221,47 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
     details,
   };
 }
+
+// CTU 2026 Math percentile conversion table: [a, b, c, d] for a < x <= b
+const VSAT_TO_10_TABLE: ReadonlyArray<[number, number, number, number]> = [
+  [144, 150, 9.5, 10],
+  [140.5, 144, 9.5, 9.5],
+  [136.5, 140.5, 9, 9.5],
+  [129.5, 136.5, 9, 9],
+  [122.5, 129.5, 8.5, 9],
+  [113, 122.5, 8.25, 8.5],
+  [105.5, 113, 7.75, 8.25],
+  [98.5, 105.5, 7.5, 7.75],
+  [92.5, 98.5, 7.25, 7.5],
+  [86, 92.5, 6.75, 7.25],
+  [79, 86, 6.25, 6.75],
+  [71.5, 79, 5.75, 6.25],
+  [61, 71.5, 5, 5.75],
+  [0, 61, 0, 5],
+];
+
+/**
+ * Convert V-SAT Math score (0..150) to THPT 10-point scale (0..10)
+ * via piecewise linear interpolation (CTU 2026 percentiles).
+ */
+export function convertVsatTo10(rawScore: number): number {
+  const x = Math.min(150, Math.max(0, Number.isFinite(rawScore) ? rawScore : 0));
+  if (x === 0) return 0;
+  if (x === 150) return 10;
+  const band = VSAT_TO_10_TABLE.find(([a, b]) => x > a && x <= b);
+  if (!band) return 0;
+  const [a, b, c, d] = band;
+  const y = c === d ? c : c + ((x - a) / (b - a)) * (d - c);
+  return Math.min(10, Math.max(0, Number(y.toFixed(2))));
+}
+
+export function formatScore10Vi(y: number): string {
+  return y.toFixed(2).replace('.', ',');
+}
+
+export function getJokeBucketKey(y: number): string {
+  // +1e-9 avoids IEEE-754 floor traps like 9.6 / 0.2 === 47.99999999999999
+  const idx = Math.min(49, Math.max(0, Math.floor((y + 1e-9) / 0.2)));
+  return `${(idx * 0.2).toFixed(1)}-${((idx + 1) * 0.2).toFixed(1)}`;
+}
+
