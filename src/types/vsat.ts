@@ -23,6 +23,7 @@ export interface BaseQuestion {
   tag?: string;
   context?: string;
   stem: string;
+  image?: string;
   explanation?: string;
 }
 

@@ -141,6 +141,18 @@ export const QuestionCard = memo(function QuestionCard({
 
       <MathText text={q.stem || ''} as="div" className="qstem" />
 
+      {q.image && (
+        <div className="my-3 flex justify-center">
+          <img
+            src={q.image}
+            alt={`Hình minh họa Câu ${num}`}
+            className="max-w-full h-auto rounded-lg border"
+            style={{ borderColor: 'var(--bd)' }}
+            loading="lazy"
+          />
+        </div>
+      )}
+
       {/* PART I: TRUE / FALSE */}
       {q.type === 'tf' && (
         <>
