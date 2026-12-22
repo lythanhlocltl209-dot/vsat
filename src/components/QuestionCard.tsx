@@ -499,17 +499,87 @@ export const QuestionCard = memo(function QuestionCard({
       )}
 
       {/* Explanation shown in review mode or Admin answer peek */}
-      {(isReview || revealAnswer) && q.explanation && (
-        <div className="qexplanation">
-          <div
-            className="text-[0.72rem] font-bold uppercase tracking-wider mb-1"
-            style={{ fontFamily: 'var(--font-ui)', color: 'var(--pri)' }}
-          >
-            Lời giải / Gợi ý
+      {(isReview || revealAnswer) && q.explanation && (() => {
+        // Strip duplicated "[EMPIRE TEAM] ... <quick answer>" header if present
+        let raw = q.explanation.trim();
+        const hdrMatch = raw.match(/(?:^|\n)\s*(?:[ĐS]{4}|(?:Đúng|Sai)(?:\s+(?:Đúng|Sai)){3}|Chọn\s+[A-D]\b[^\n]*|Đáp\s*án\s*:[^\n]*)\s*(?:\n|$)/i);
+        if (raw.includes('[EMPIRE TEAM]') && hdrMatch && hdrMatch.index !== undefined) {
+          raw = raw.slice(hdrMatch.index + hdrMatch[0].length).trim();
+        } else {
+          raw = raw.replace(/^\s*\[EMPIRE TEAM\][\s\S]*?(?=(?:^|\n)\s*(?:a\)|1\.))/i, '').trim();
+        }
+
+        const tfParts =
+          q.type === 'tf'
+            ? raw.split(/(?=(?:^|\n)\s*[a-d]\)\s)/i).map((s) => s.trim()).filter(Boolean)
+            : [];
+        const matchParts =
+          q.type === 'match'
+            ? raw.split(/(?=(?:^|\n)\s*[1-4]\.\s)/).map((s) => s.trim()).filter(Boolean)
+            : [];
+        const genericLines =
+          q.type !== 'tf' && q.type !== 'match'
+            ? raw
+                .replace(/\s*(⇒|⇔|(?<![^\s.;:])Vậy\b)/g, '\n$1')
+                .split(/\n+/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [];
+
+        return (
+          <div className="qexplanation">
+            <div
+              className="text-[0.72rem] font-bold uppercase tracking-wider mb-1.5"
+              style={{ fontFamily: 'var(--font-ui)', color: 'var(--pri)' }}
+            >
+              Lời giải / Gợi ý
+            </div>
+            {q.type === 'tf' && Array.isArray(q.answer) && (
+              <div className="qexp-badges">
+                {q.answer.map((val, idx) => (
+                  <span key={idx} className={`chip ${val ? 'chip-ok' : 'chip-bad'}`}>
+                    {String.fromCharCode(97 + idx)}) {val ? 'Đúng' : 'Sai'}
+                  </span>
+                ))}
+              </div>
+            )}
+            {q.type === 'tf' && tfParts.length > 0 ? (
+              tfParts.map((part, idx) => {
+                const m = part.match(/^([a-d])\)\s*([\s\S]*)$/i);
+                const letter = m ? m[1].toLowerCase() : '';
+                const ansIdx = letter ? letter.charCodeAt(0) - 97 : -1;
+                const isTrue = ansIdx >= 0 && Array.isArray(q.answer) ? Boolean(q.answer[ansIdx]) : null;
+                return (
+                  <div key={idx} className="qexp-item">
+                    {m ? (
+                      <>
+                        <span className={`qexp-label ${isTrue === true ? 'is-true' : isTrue === false ? 'is-false' : ''}`}>
+                          {letter})
+                        </span>
+                        <MathText text={m[2]} />
+                      </>
+                    ) : (
+                      <MathText text={part} />
+                    )}
+                  </div>
+                );
+              })
+            ) : q.type === 'match' && matchParts.length > 0 ? (
+              matchParts.map((part, idx) => (
+                <div key={idx} className="qexp-item">
+                  <MathText text={part} />
+                </div>
+              ))
+            ) : (
+              genericLines.map((line, idx) => (
+                <div key={idx} className="qexp-item">
+                  <MathText text={line} />
+                </div>
+              ))
+            )}
           </div>
-          <MathText text={q.explanation} as="div" />
-        </div>
-      )}
+        );
+      })()}
 
       {/* Optional LTL "PDF cách dòng" ruled writing lines (#90DDF2, 0.75pt, 8.5mm) */}
       {showSolutionLines && (

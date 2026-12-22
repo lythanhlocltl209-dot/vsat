@@ -1903,25 +1903,55 @@
 }
 
 .qexplanation {
-  margin-top: 14px;
-  padding: 13px 16px;
-  background-color: transparent;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 31px,
-    color-mix(in oklab, var(--line-cyan) 42%, transparent) 31px,
-    color-mix(in oklab, var(--line-cyan) 42%, transparent) 32px
-  );
+  margin-top: 12px;
+  padding: 12px 12px;
+  background-color: var(--surface-2);
   border: 1px solid var(--ltl-bd);
-  border-left: 3.5px solid var(--pri);
   border-radius: var(--radius-sm);
   font-family: var(--font-serif);
-  font-size: 0.91rem;
-  line-height: 32px;
+  font-size: 0.95rem;
+  line-height: 1.7;
   color: var(--tx-2);
+  white-space: pre-line;
   overflow-x: auto;
   overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qexp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-family: var(--font-ui);
+}
+
+.qexp-item {
+  margin-bottom: 10px;
+  white-space: pre-line;
+}
+
+.qexp-item:last-child {
+  margin-bottom: 0;
+}
+
+.qexp-label {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.qexp-label.is-true {
+  color: var(--ok);
+}
+
+.qexp-label.is-false {
+  color: var(--bad);
+}
+
+@media (max-width: 640px) {
+  .qexplanation {
+    padding: 10px 10px;
+  }
 }
 
 .q-answer-peek {
