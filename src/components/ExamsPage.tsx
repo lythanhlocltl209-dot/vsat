@@ -6,7 +6,6 @@ import {
   Clock,
   Eye,
   EyeOff,
-  FolderOpen,
   KeyRound,
   List,
   Pencil,
@@ -25,7 +24,6 @@ import type {
   VsatExam,
 } from '../types/vsat';
 import { formatPercent, getMasteryTier } from '../utils/grader';
-import { safeHttpUrl } from '../utils/storage';
 import { MiniScoreBars, ScoreRing } from './ScoreCharts';
 
 interface ExamsPageProps {
@@ -233,8 +231,6 @@ export function ExamsPage({
   usePointerSpotlight(heroRef);
 
   const canImport = isAdmin || settings.allowStudentJsonImport;
-  const canShowPdf = isAdmin || settings.allowStudentPdfLinks;
-  const driveUrl = safeHttpUrl(settings.driveFolderUrl);
 
   const visibleCatalog = isAdmin ? exams : exams.filter((e) => !e.hidden);
   const builtinCount = visibleCatalog.filter((e) => !e.isCustom).length;
@@ -498,17 +494,6 @@ export function ExamsPage({
               JSON ({customCount})
             </button>
           </div>
-
-          {canShowPdf && driveUrl && (
-            <a
-              className="btn btn-secondary btn-sm min-h-[42px]"
-              href={driveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FolderOpen size={15} aria-hidden="true" /> PDF gốc
-            </a>
-          )}
 
           {canImport && (
             <input
