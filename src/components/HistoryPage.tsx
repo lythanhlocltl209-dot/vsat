@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { csvCell } from '../utils/adminAuth';
+import { exportSyncCode, importSyncCode } from '../utils/storage';
 import {
   ArrowRight,
   Award,
@@ -35,6 +37,70 @@ export function HistoryPage({
   onDeleteAttempt,
 }: HistoryPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const [histQuery, setHistQuery] = useState('');
+  const [showSyncModal, setShowSyncModal] = useState(false);
+  const [syncInput, setSyncInput] = useState('');
+  const [syncMsg, setSyncMsg] = useState('');
+
+  const heatmapDays = useMemo(() => {
+    const counts = new Map<string, number>();
+    attempts.forEach((a) => {
+      if (!a.submittedTs) return;
+      const d = new Date(a.submittedTs);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    });
+    const cells: { key: string; count: number }[] = [];
+    for (let i = 59; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      cells.push({ key, count: counts.get(key) || 0 });
+    }
+    return cells;
+  }, [attempts]);
+
+  const handleExportCsv = () => {
+    const headers = ['Thoi gian', 'De thi', 'Diem', 'Toi da', 'Quy doi 10', 'So cau dung tron', 'Tong cau', 'Thoi gian lam (giay)'];
+    const rows = attempts.map((a) => [
+      a.submittedAt,
+      a.examTitle,
+      a.score,
+      a.maxScore,
+      a.converted10 ?? '',
+      a.fullCorrectQs,
+      a.totalQ,
+      a.elapsedSec,
+    ]);
+    const csv = '﻿' + [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `vsat-lich-su-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleCopySyncCode = () => {
+    const code = exportSyncCode({ version: 2, exportedAt: new Date().toISOString(), attempts });
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setSyncMsg('Đã sao chép mã đồng bộ lịch sử! Dán mã này sang thiết bị khác để nhập.');
+  };
+
+  const handleApplySyncCode = () => {
+    const parsed = importSyncCode(syncInput);
+    if (!parsed || !Array.isArray(parsed.attempts)) {
+      setSyncMsg('Mã đồng bộ không hợp lệ.');
+      return;
+    }
+    try {
+      localStorage.setItem('ltl_vsat_attempts_v1', JSON.stringify(parsed.attempts));
+      window.location.reload();
+    } catch {
+      setSyncMsg('Không thể lưu dữ liệu đồng bộ.');
+    }
+  };
   const [query, setQuery] = useState('');
   const [sortBy, setSortBy] = useState<'newest' | 'highest' | 'oldest'>('newest');
 
@@ -90,13 +156,23 @@ export function HistoryPage({
   }, [attempts, query, sortBy]);
 
   return (
-    <main className="container">
+    <main id="main-content" className="container">
       <div className="room-topbar">
         <div>
           <h1 className="room-title">Lịch sử làm bài &amp; Tiến bộ</h1>
           <div className="text-[12.5px] mt-1" style={{ color: 'var(--mu)' }}>
             Lưu cục bộ trên trình duyệt của bạn · Xem lại bài giải &amp; xuất PDF bất cứ lúc nào
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {attempts.length > 0 && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
+              Xuất CSV
+            </button>
+          )}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSyncModal(true)}>
+            Mã đồng bộ thiết bị
+          </button>
         </div>
         {attempts.length > 0 && (
           <button

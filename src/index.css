@@ -3497,3 +3497,152 @@ dialog.app-dialog::backdrop {
     color: #003d8e !important;
   }
 }
+
+/* ===== V-SAT 2027 LTL v2.0 Enhancements (A11y, UX, Print, Heatmap, Dark Images) ===== */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 9999;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--pri);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13.5px;
+  text-decoration: none;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #b45309;
+  color: #fffbeb;
+  text-align: center;
+}
+
+.exam-top-progress {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  height: 3px;
+  width: 100%;
+  background: transparent;
+}
+.exam-top-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pri), var(--brand));
+  transition: width 0.25s ease;
+}
+
+/* Font scale customization */
+html[data-font-scale='sm'] .qstem,
+html[data-font-scale='sm'] .qcontext { font-size: 0.92rem; }
+html[data-font-scale='lg'] .qstem,
+html[data-font-scale='lg'] .qcontext { font-size: 1.12rem; line-height: 1.72; }
+html[data-font-scale='xl'] .qstem,
+html[data-font-scale='xl'] .qcontext { font-size: 1.24rem; line-height: 1.78; }
+
+/* KaTeX overflow safety on narrow mobile viewports */
+.math-text {
+  overflow-wrap: break-word;
+}
+.math-text .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding-bottom: 4px;
+}
+
+/* Smooth anchor jump accounting for sticky header */
+.qcard {
+  scroll-margin-top: 84px;
+}
+
+/* Flagged question highlight in palette */
+.pal-btn.is-flagged {
+  box-shadow: inset 0 0 0 2px #f59e0b;
+  position: relative;
+}
+.pal-btn.is-flagged::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+
+/* Soft dark-mode adaptation for white-background math diagrams */
+@media (prefers-color-scheme: dark) {
+  .q-exam-img {
+    filter: brightness(0.92) contrast(1.04);
+    background: #fff;
+  }
+}
+meta[name='color-scheme'][content='dark'] ~ body .q-exam-img {
+  filter: brightness(0.92) contrast(1.04);
+  background: #fff;
+}
+
+/* 60-day study activity heatmap */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14px, 1fr));
+  gap: 4px;
+}
+.heatmap-cell {
+  display: block;
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: var(--bd);
+}
+.heatmap-cell.lvl-1 { background: #bfdbfe; }
+.heatmap-cell.lvl-2 { background: #60a5fa; }
+.heatmap-cell.lvl-3 { background: #2563eb; }
+.heatmap-cell.lvl-4 { background: #1e3a8a; }
+
+/* Print layout stability */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+  .qcard,
+  .qexplanation,
+  .q-exam-img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Eliminated MCQ distractor styling (right-click strikethrough) */
+.mcq-opt.is-eliminated {
+  opacity: 0.45;
+  text-decoration: line-through;
+}

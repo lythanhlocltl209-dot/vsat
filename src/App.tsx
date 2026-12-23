@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
-import { BUILTIN_EXAMS, normalizeExamJson } from './data/exams';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, Info, WifiOff } from 'lucide-react';
+import {
+  buildMiniExam,
+  buildPartPracticeExam,
+  buildRandomVsatExam,
+  buildTopicPracticeExam,
+  buildWrongReviewExam,
+  BUILTIN_EXAMS,
+  fetchJokeForBucket,
+  MAX_IMPORT_BYTES,
+  normalizeExamJson,
+} from './data/exams';
 import { WM_EMBLEM_URL, WM_TILE_URL, WM_URL } from './data/watermarks';
 import { useHeaderScrollState, useScrollRevealFallback } from './hooks/useUiMotion';
 import {
@@ -11,20 +21,28 @@ import {
   updateAdminPin,
   verifyAdminPin,
 } from './utils/adminAuth';
-import jokesData from './data/vsat_jokes_5000.json';
 import { convertVsatTo10, getJokeBucketKey, gradeVsat } from './utils/grader';
+import { parseChallengeParam, type ChallengeInfo } from './utils/exportUtils';
 import {
+  applyFontScale,
   applyThemePreference,
+  clearAllUserData,
   DEFAULT_SETTINGS,
+  loadActiveExam,
   loadExamOverrides,
+  loadFontScale,
   loadJsonArray,
   loadSettings,
+  loadStudyStreak,
   loadThemePreference,
+  recordStudyStreak,
+  saveActiveExam,
   saveJson,
   STORAGE_ATTEMPTS,
   STORAGE_CUSTOM,
   STORAGE_EXAM_OVERRIDES,
   STORAGE_SETTINGS,
+  validateBackupPayload,
 } from './utils/storage';
 import type {
   ActiveExamState,
@@ -32,24 +50,40 @@ import type {
   AttemptRecord,
   BackupPayload,
   ExamOverride,
+  FontScale,
   SourceFilter,
   StatusFilter,
+  StudyStreak,
   ThemeMode,
   ToastMessage,
   ToastTone,
   VsatExam,
 } from './types/vsat';
-import { AdminLoginGate } from './components/AdminLoginGate';
-import { AdminPage } from './components/AdminPage';
-import { AnswerKeyModal } from './components/AnswerKeyModal';
-import { ExamEditorModal } from './components/ExamEditorModal';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { ExamRoom } from './components/ExamRoom';
 import { ExamsPage } from './components/ExamsPage';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
-import { HistoryPage } from './components/HistoryPage';
 import { ModalDialog } from './components/ModalDialog';
-import { ResultPage } from './components/ResultPage';
+
+const AdminLoginGate = lazy(() =>
+  import('./components/AdminLoginGate').then((m) => ({ default: m.AdminLoginGate }))
+);
+const AdminPage = lazy(() =>
+  import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const AnswerKeyModal = lazy(() =>
+  import('./components/AnswerKeyModal').then((m) => ({ default: m.AnswerKeyModal }))
+);
+const ExamEditorModal = lazy(() =>
+  import('./components/ExamEditorModal').then((m) => ({ default: m.ExamEditorModal }))
+);
+const HistoryPage = lazy(() =>
+  import('./components/HistoryPage').then((m) => ({ default: m.HistoryPage }))
+);
+const ResultPage = lazy(() =>
+  import('./components/ResultPage').then((m) => ({ default: m.ResultPage }))
+);
 
 function getInitialRoute(): string {
   const h = (window.location.hash || '').replace(/^#/, '');
@@ -100,7 +134,17 @@ export default function App() {
   const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
   const [isAdmin, setIsAdmin] = useState<boolean>(() => loadAdminSession());
   const [isDefaultPin, setIsDefaultPin] = useState<boolean>(true);
-  const [activeExam, setActiveExam] = useState<ActiveExamState | null>(null);
+  const [activeExam, setActiveExam] = useState<ActiveExamState | null>(() => loadActiveExam());
+  const [fontScale, setFontScale] = useState<FontScale>(() => loadFontScale());
+  const [streak, setStreak] = useState<StudyStreak>(() => loadStudyStreak());
+  const [zenMode, setZenMode] = useState<boolean>(false);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [showClearDataModal, setShowClearDataModal] = useState(false);
+  const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   // Shared Admin modals
@@ -164,10 +208,65 @@ export default function App() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Update document title when brand changes
+  // Apply font scale preference
   useEffect(() => {
-    document.title = `${settings.brandTitle} · Luyện Đề Trực Tuyến — ${settings.brandSub}`;
-  }, [settings.brandTitle, settings.brandSub]);
+    applyFontScale(fontScale);
+  }, [fontScale]);
+
+  // Persist active exam draft automatically so refresh/crash never loses answers
+  useEffect(() => {
+    saveActiveExam(activeExam);
+  }, [activeExam]);
+
+  // Track offline/online status for PWA banner
+  useEffect(() => {
+    const onOff = () => setIsOffline(true);
+    const onOn = () => setIsOffline(false);
+    window.addEventListener('offline', onOff);
+    window.addEventListener('online', onOn);
+    return () => {
+      window.removeEventListener('offline', onOff);
+      window.removeEventListener('online', onOn);
+    };
+  }, []);
+
+  // Global keyboard shortcuts: Ctrl/Cmd+K (Command Palette) & ? (Shortcuts help)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette((v) => !v);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setShowShortcutsModal((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Dynamic document title per route/exam for SEO & browser tabs
+  useEffect(() => {
+    const activeTitle =
+      route.startsWith('/exam/') && activeExam
+        ? activeExam.virtualExam?.title || allExams.find((e) => e.id === activeExam.examId)?.title
+        : '';
+    if (activeTitle) {
+      document.title = `${activeTitle} · ${settings.brandTitle}`;
+    } else if (route === '/history') {
+      document.title = `Lịch sử luyện đề · ${settings.brandTitle}`;
+    } else if (route === '/admin') {
+      document.title = `Quản trị viên · ${settings.brandTitle}`;
+    } else if (route.startsWith('/result/')) {
+      document.title = `Kết quả bài thi · ${settings.brandTitle}`;
+    } else {
+      document.title = `${settings.brandTitle} · Luyện Đề Trực Tuyến — ${settings.brandSub}`;
+    }
+  }, [route, activeExam, allExams, settings.brandTitle, settings.brandSub]);
 
   // Sync browser hash navigation (Back / Forward)
   useEffect(() => {
@@ -185,15 +284,18 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const showToast = useCallback((text: string, tone: ToastTone = 'info') => {
-    setToast({ text, tone });
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(null);
-    }, 3000);
-  }, []);
+  const showToast = useCallback(
+    (text: string, tone: ToastTone = 'info', undo?: { label: string; onUndo: () => void }) => {
+      setToast({ text, tone, undoLabel: undo?.label, onUndo: undo?.onUndo });
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast(null);
+      }, undo ? 5000 : 3200);
+    },
+    []
+  );
 
   const navigate = useCallback((nextRoute: string) => {
     setRoute(nextRoute);
@@ -222,17 +324,16 @@ export default function App() {
   }, [settings.theme, handleSetTheme]);
 
   const submitExam = useCallback(
-    (autoTimeout: boolean) => {
+    async (autoTimeout: boolean) => {
       const current = activeExamRef.current;
       if (!current) return;
-      const exam = allExams.find((e) => e.id === current.examId);
+      const exam = current.virtualExam || allExams.find((e) => e.id === current.examId);
       if (!exam) return;
 
       const elapsedSec = Math.max(1, exam.durationMinutes * 60 - current.remainingSec);
       const graded = gradeVsat(exam, current.answers);
       const converted10 = convertVsatTo10(graded.totalPts);
-      const jokePool = (jokesData as Record<string, string[]>)[getJokeBucketKey(converted10)] ?? [];
-      const joke = jokePool.length ? jokePool[Math.floor(Math.random() * jokePool.length)] : '';
+      const joke = await fetchJokeForBucket(getJokeBucketKey(converted10));
       const attempt: AttemptRecord = {
         id: `att-${Date.now()}`,
         examId: exam.id,
@@ -246,21 +347,38 @@ export default function App() {
         submittedTs: Date.now(),
         converted10,
         joke,
+        tabSwitches: current.tabSwitches || 0,
         answers: JSON.parse(JSON.stringify(current.answers)),
       };
 
+      // If this was a virtual exam, stash it in customExams only in memory? Better: keep result lookup working via sessionStorage cache
+      if (current.virtualExam) {
+        try {
+          sessionStorage.setItem(`vsat_virtual_${exam.id}`, JSON.stringify(exam));
+        } catch {
+          // ignore
+        }
+      }
+
+      let savedOk = true;
       setAttempts((prev) => {
         const next = [attempt, ...prev];
-        saveJson(STORAGE_ATTEMPTS, next);
+        savedOk = saveJson(STORAGE_ATTEMPTS, next);
         return next;
       });
+      setStreak(recordStudyStreak());
       setActiveExam(null);
-      showToast(
-        autoTimeout
-          ? 'Hết giờ! Đã tự động chấm điểm bài làm.'
-          : `Đã nộp bài · ${attempt.score}/${attempt.maxScore} điểm`,
-        'success'
-      );
+      setZenMode(false);
+      if (!savedOk) {
+        showToast('Bộ nhớ trình duyệt đã đầy — hãy tải file sao lưu và xóa bớt lịch sử cũ.', 'warn');
+      } else {
+        showToast(
+          autoTimeout
+            ? 'Hết giờ! Đã tự động chấm điểm bài làm.'
+            : `Đã nộp bài · ${attempt.score}/${attempt.maxScore} điểm`,
+          'success'
+        );
+      }
       navigate(`/result/${attempt.id}`);
     },
     [allExams, navigate, showToast]
@@ -275,6 +393,9 @@ export default function App() {
     const id = window.setInterval(() => {
       setActiveExam((prev) => {
         if (!prev || prev.paused) return prev;
+        if (prev.untimed) {
+          return { ...prev, remainingSec: prev.remainingSec + 1 };
+        }
         if (prev.remainingSec <= 1) {
           window.setTimeout(() => submitExam(true), 0);
           return { ...prev, remainingSec: 0 };
@@ -284,6 +405,29 @@ export default function App() {
     }, 1000);
     return () => window.clearInterval(id);
   }, [isInExamRoom, isPaused, submitExam]);
+
+  // Warn before accidentally closing tab while in ExamRoom
+  useEffect(() => {
+    if (!isInExamRoom) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isInExamRoom]);
+
+  // Count tab switches during an active timed exam
+  useEffect(() => {
+    if (!isInExamRoom || isPaused) return;
+    const onVis = () => {
+      if (document.hidden) {
+        setActiveExam((prev) => (prev ? { ...prev, tabSwitches: (prev.tabSwitches || 0) + 1 } : prev));
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [isInExamRoom, isPaused]);
 
   const handleStartExam = useCallback(
     (examId: string) => {
@@ -298,10 +442,147 @@ export default function App() {
         answers: {},
         remainingSec: exam.durationMinutes * 60,
         paused: false,
+        flagged: [],
+        tabSwitches: 0,
+        practiceMode: false,
+        startedAt: Date.now(),
       });
       navigate(`/exam/${exam.id}`);
     },
     [allExams, isAdmin, navigate, showToast]
+  );
+
+  // Auto-open shared exam link (?exam=vsat-01)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sharedExam = params.get('exam');
+      const chal = sharedExam ? parseChallengeParam(sharedExam, params.get('chal')) : null;
+      if (chal) setChallenge(chal);
+      if (sharedExam && allExams.some((e) => e.id === sharedExam)) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+        handleStartExam(sharedExam);
+      }
+    } catch {
+      // ignore
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleStartVirtualExam = useCallback(
+    (vExam: VsatExam) => {
+      setActiveExam({
+        examId: vExam.id,
+        virtualExam: vExam,
+        answers: {},
+        remainingSec: vExam.durationMinutes * 60,
+        paused: false,
+        flagged: [],
+        tabSwitches: 0,
+        practiceMode: vExam.tag === 'Ôn câu sai' || vExam.tag === 'Luyện dạng',
+        startedAt: Date.now(),
+      });
+      navigate(`/exam/${vExam.id}`);
+    },
+    [navigate]
+  );
+
+  const handleStartRandomExam = useCallback(() => {
+    handleStartVirtualExam(buildRandomVsatExam(allExams));
+  }, [allExams, handleStartVirtualExam]);
+
+  const handleStartWrongReview = useCallback(
+    (specificAttempt?: AttemptRecord) => {
+      const vExam = buildWrongReviewExam(allExams, attempts, specificAttempt);
+      if (!vExam) {
+        showToast('Tuyệt vời! Hiện chưa có câu sai nào để ôn lại.', 'success');
+        return;
+      }
+      handleStartVirtualExam(vExam);
+    },
+    [allExams, attempts, handleStartVirtualExam, showToast]
+  );
+
+  const handleStartPartPractice = useCallback(
+    (part: 'tf' | 'mcq' | 'match' | 'short') => {
+      handleStartVirtualExam(buildPartPracticeExam(allExams, part, 10));
+    },
+    [allExams, handleStartVirtualExam]
+  );
+
+  const handleToggleFlag = useCallback((qNum: string) => {
+    setActiveExam((prev) => {
+      if (!prev) return prev;
+      const cur = new Set(prev.flagged || []);
+      if (cur.has(qNum)) cur.delete(qNum);
+      else cur.add(qNum);
+      return { ...prev, flagged: Array.from(cur) };
+    });
+  }, []);
+
+  const handleClearAnswer = useCallback((qNum: string) => {
+    setActiveExam((prev) => {
+      if (!prev) return prev;
+      const nextAns = { ...prev.answers };
+      delete nextAns[qNum];
+      return { ...prev, answers: nextAns };
+    });
+  }, []);
+
+  const handleTogglePracticeMode = useCallback(() => {
+    setActiveExam((prev) => (prev ? { ...prev, practiceMode: !prev.practiceMode } : prev));
+  }, []);
+
+  const handleToggleUntimed = useCallback(() => {
+    setActiveExam((prev) => (prev ? { ...prev, untimed: !prev.untimed } : prev));
+  }, []);
+
+  const handleToggleEliminate = useCallback((qNum: string, key: string) => {
+    setActiveExam((prev) => {
+      if (!prev) return prev;
+      const curMap = prev.eliminated || {};
+      const curList = new Set(curMap[qNum] || []);
+      if (curList.has(key)) curList.delete(key);
+      else curList.add(key);
+      return { ...prev, eliminated: { ...curMap, [qNum]: Array.from(curList) } };
+    });
+  }, []);
+
+  const handleStartTopicPractice = useCallback(
+    (topic: string) => {
+      handleStartVirtualExam(buildTopicPracticeExam(allExams, topic, 10));
+    },
+    [allExams, handleStartVirtualExam]
+  );
+
+  const handleStartMiniExam = useCallback(() => {
+    handleStartVirtualExam(buildMiniExam(allExams));
+  }, [allExams, handleStartVirtualExam]);
+
+  const handleUpdateAttemptNote = useCallback((attemptId: string, note: string) => {
+    setAttempts((prev) => {
+      const next = prev.map((a) => (a.id === attemptId ? { ...a, note } : a));
+      saveJson(STORAGE_ATTEMPTS, next);
+      return next;
+    });
+  }, []);
+
+  const handleCycleFontScale = useCallback(() => {
+    const order: FontScale[] = ['sm', 'md', 'lg', 'xl'];
+    setFontScale((prev) => {
+      const next = order[(order.indexOf(prev) + 1) % order.length];
+      showToast(`Đã đổi cỡ chữ đề bài: ${next.toUpperCase()}`, 'info');
+      return next;
+    });
+  }, [showToast]);
+
+  const handleCopyExamLink = useCallback(
+    (examId: string) => {
+      const url = `${window.location.origin}${window.location.pathname}?exam=${encodeURIComponent(examId)}`;
+      navigator.clipboard?.writeText(url).catch(() => {});
+      showToast('Đã sao chép link chia sẻ đề thi!', 'success');
+    },
+    [showToast]
   );
 
   const handleImportFiles = useCallback(
@@ -316,9 +597,10 @@ export default function App() {
 
       await Promise.all(
         files.map((file) =>
-          file
-            .text()
-            .then((txt) => {
+          (file.size > MAX_IMPORT_BYTES
+            ? Promise.reject(new Error('File quá 2MB'))
+            : file.text()
+          ).then((txt) => {
               const examObj = normalizeExamJson(
                 JSON.parse(txt),
                 file.name.replace(/\.json$/i, '')
@@ -523,6 +805,10 @@ export default function App() {
 
   const handleRestoreBackup = useCallback(
     (payload: BackupPayload) => {
+      if (!validateBackupPayload(payload)) {
+        showToast('File sao lưu không đúng cấu trúc hợp lệ.', 'error');
+        return;
+      }
       setCustomExams(payload.customExams);
       saveJson(STORAGE_CUSTOM, payload.customExams);
       setExamOverrides(payload.examOverrides);
@@ -591,33 +877,66 @@ export default function App() {
 
   const currentExamObj =
     route.startsWith('/exam/') && activeExam
-      ? allExams.find((e) => e.id === activeExam.examId)
+      ? activeExam.virtualExam || allExams.find((e) => e.id === activeExam.examId)
       : undefined;
 
   const resultAttemptId = route.startsWith('/result/') ? route.replace('/result/', '') : '';
   const resultAttempt = resultAttemptId
     ? attempts.find((a) => a.id === resultAttemptId)
     : undefined;
-  const resultExam = resultAttempt
-    ? allExams.find((e) => e.id === resultAttempt.examId)
-    : undefined;
+  const resultExam = useMemo(() => {
+    if (!resultAttempt) return undefined;
+    const found = allExams.find((e) => e.id === resultAttempt.examId);
+    if (found) return found;
+    try {
+      const raw = sessionStorage.getItem(`vsat_virtual_${resultAttempt.examId}`);
+      if (raw) return JSON.parse(raw) as VsatExam;
+    } catch {
+      // ignore
+    }
+    return undefined;
+  }, [resultAttempt, allExams]);
   const pendingDeleteExam = pendingDeleteExamId
     ? allExams.find((e) => e.id === pendingDeleteExamId)
     : undefined;
 
+  const showChrome = !(zenMode && currentExamObj && activeExam);
+
   return (
     <>
-      <Header
-        route={route}
-        brandTitle={settings.brandTitle}
-        brandSub={settings.brandSub}
-        totalExams={visibleHeaderExamCount}
-        totalAttempts={attempts.length}
-        isAdmin={isAdmin}
-        theme={settings.theme}
-        onNavigate={navigate}
-        onToggleTheme={handleToggleTheme}
-      />
+      {isOffline && (
+        <div className="offline-banner no-print" role="status" aria-live="polite">
+          <WifiOff size={14} aria-hidden="true" />
+          <span>Bạn đang ngoại tuyến — bài làm vẫn được lưu tự động và chấm điểm bình thường.</span>
+        </div>
+      )}
+
+      {showChrome && (
+        <Header
+          route={route}
+          brandTitle={settings.brandTitle}
+          brandSub={settings.brandSub}
+          totalExams={visibleHeaderExamCount}
+          totalAttempts={attempts.length}
+          isAdmin={isAdmin}
+          theme={settings.theme}
+          fontScale={fontScale}
+          onNavigate={navigate}
+          onToggleTheme={handleToggleTheme}
+          onCycleFontScale={handleCycleFontScale}
+          onOpenCommandPalette={() => setShowCommandPalette(true)}
+        />
+      )}
+
+      <Suspense
+        fallback={
+          <main id="main-content" className="container py-12 text-center">
+            <div className="text-[14px] font-semibold" style={{ color: 'var(--mu)' }}>
+              Đang tải giao diện…
+            </div>
+          </main>
+        }
+      >
 
       {route === '/admin' ? (
         isAdmin ? (
@@ -672,23 +991,38 @@ export default function App() {
           onSetMcq={handleSetMcq}
           onSetMatch={handleSetMatch}
           onSetShort={handleSetShort}
+          zenMode={zenMode}
+          onToggleZenMode={() => setZenMode((z) => !z)}
           onTogglePause={handleTogglePause}
+          challenge={challenge}
+          onToggleFlag={handleToggleFlag}
+          onToggleEliminate={handleToggleEliminate}
+          onClearAnswer={handleClearAnswer}
+          onTogglePracticeMode={handleTogglePracticeMode}
+          onToggleUntimed={handleToggleUntimed}
+          onNotify={(msg) => showToast(msg, 'info')}
           onSubmitExam={() => submitExam(false)}
         />
       ) : route.startsWith('/result/') ? (
         <ResultPage
           attempt={resultAttempt}
           exam={resultExam}
+          allExams={allExams}
+          attempts={attempts}
           settings={settings}
           isAdmin={isAdmin}
           onStartExam={handleStartExam}
+          onRetryWrong={(att) => handleStartWrongReview(att)}
           onNavigate={navigate}
+          onUpdateAttemptNote={handleUpdateAttemptNote}
           onNotify={(msg) => showToast(msg, 'info')}
         />
       ) : (
         <ExamsPage
           exams={allExams}
           attempts={attempts}
+          activeExam={activeExam}
+          streak={streak}
           settings={settings}
           isAdmin={isAdmin}
           searchQuery={searchQuery}
@@ -703,6 +1037,17 @@ export default function App() {
             setSearchQuery('');
           }}
           onStartExam={handleStartExam}
+          onResumeExam={() => activeExam && navigate(`/exam/${activeExam.examId}`)}
+          onDiscardActiveExam={() => {
+            setActiveExam(null);
+            showToast('Đã hủy bài làm dở.', 'info');
+          }}
+          onStartRandomExam={handleStartRandomExam}
+          onStartWrongReview={() => handleStartWrongReview()}
+          onStartPartPractice={handleStartPartPractice}
+          onStartTopicPractice={handleStartTopicPractice}
+          onStartMiniExam={handleStartMiniExam}
+          onCopyExamLink={handleCopyExamLink}
           onDeleteCustom={(id) => setPendingDeleteExamId(id)}
           onImportFiles={handleImportFiles}
           onNavigate={navigate}
@@ -712,9 +1057,80 @@ export default function App() {
         />
       )}
 
-      <Footer brandSub={settings.brandSub} isAdmin={isAdmin} onNavigate={navigate} />
+      </Suspense>
+
+      {showChrome && (
+        <Footer
+          brandSub={settings.brandSub}
+          isAdmin={isAdmin}
+          onNavigate={navigate}
+          onOpenShortcuts={() => setShowShortcutsModal(true)}
+          onClearLocalData={() => setShowClearDataModal(true)}
+        />
+      )}
+
+      <CommandPaletteModal
+        open={showCommandPalette}
+        exams={allExams}
+        hasWrongQuestions={attempts.length > 0}
+        onClose={() => setShowCommandPalette(false)}
+        onStartExam={handleStartExam}
+        onStartRandom={handleStartRandomExam}
+        onStartWrongReview={() => handleStartWrongReview()}
+        onNavigate={navigate}
+      />
+
+      <ModalDialog
+        open={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+        ariaLabelledBy="shortcuts-title"
+      >
+        <h2 id="shortcuts-title" className="dialog-title">Phím tắt bàn phím</h2>
+        <ul className="m-0 mb-4 pl-4 space-y-2 text-[13.5px]" style={{ color: 'var(--tx-2)' }}>
+          <li><code>Ctrl + K</code> / <code>Cmd + K</code> — Mở tìm nhanh đề thi &amp; lối tắt</li>
+          <li><code>?</code> — Mở bảng hướng dẫn phím tắt này</li>
+          <li><code>←</code> / <code>→</code> — Chuyển câu trước / câu sau (khi bật Chế độ 1 câu/trang)</li>
+          <li><code>F</code> — Gắn cờ xem lại câu hiện tại (chế độ 1 câu/trang)</li>
+          <li><code>P</code> — Tạm dừng / Tiếp tục đồng hồ phòng thi</li>
+          <li><code>Z</code> — Bật / Tắt Chế độ Tập trung (ẩn Header &amp; Footer)</li>
+          <li><code>Ctrl + Enter</code> — Mở hộp thoại nộp bài nhanh</li>
+          <li><code>Esc</code> — Đóng mọi hộp thoại / Lightbox ảnh</li>
+        </ul>
+        <div className="flex justify-end">
+          <button type="button" className="btn btn-primary" onClick={() => setShowShortcutsModal(false)}>
+            Đã hiểu
+          </button>
+        </div>
+      </ModalDialog>
+
+      <ModalDialog
+        open={showClearDataModal}
+        onClose={() => setShowClearDataModal(false)}
+        ariaLabelledBy="clear-local-title"
+      >
+        <h2 id="clear-local-title" className="dialog-title">Xóa toàn bộ dữ liệu trên trình duyệt này?</h2>
+        <p className="m-0 mb-4 text-[14px]" style={{ color: 'var(--tx-2)' }}>
+          Thao tác này sẽ xóa lịch sử làm bài, bài đang làm dở, đề JSON tự thêm và cài đặt trên máy này (phù hợp khi dùng máy công cộng).
+        </p>
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn btn-secondary" onClick={() => setShowClearDataModal(false)}>
+            Hủy
+          </button>
+          <button
+            type="button"
+            className="btn btn-danger-soft"
+            onClick={() => {
+              clearAllUserData();
+              window.location.reload();
+            }}
+          >
+            Xóa sạch &amp; Tải lại
+          </button>
+        </div>
+      </ModalDialog>
 
       {/* Shared Admin Modals */}
+      <Suspense fallback={null}>
       <AnswerKeyModal
         exam={inspectExam}
         onClose={() => setInspectExam(null)}
@@ -730,6 +1146,7 @@ export default function App() {
         onCreateExam={handleCreateExam}
         onSaveEdit={handleSaveExamEdit}
       />
+      </Suspense>
 
       <ModalDialog
         open={Boolean(pendingDeleteExam)}
@@ -768,6 +1185,19 @@ export default function App() {
           {toast.tone === 'error' && <AlertCircle size={16} style={{ color: '#f87171' }} aria-hidden="true" />}
           {toast.tone === 'info' && <Info size={16} style={{ color: '#38bdf8' }} aria-hidden="true" />}
           <span>{toast.text}</span>
+          {toast.onUndo && (
+            <button
+              type="button"
+              className="btn btn-sm !py-0.5 !px-2 !text-[12px] ml-2"
+              style={{ background: 'rgba(255,255,255,0.18)', color: '#fff' }}
+              onClick={() => {
+                toast.onUndo?.();
+                setToast(null);
+              }}
+            >
+              {toast.undoLabel || 'Hoàn tác'}
+            </button>
+          )}
         </div>
       )}
     </>

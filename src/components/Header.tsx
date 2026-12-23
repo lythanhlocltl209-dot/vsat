@@ -1,6 +1,6 @@
-import { BookOpen, History, Moon, Shield, ShieldCheck, Sun } from 'lucide-react';
+import { BookOpen, History, Moon, Search, Shield, ShieldCheck, Sun, Type } from 'lucide-react';
 import { WM_EMBLEM_URL } from '../data/watermarks';
-import type { ThemeMode } from '../types/vsat';
+import type { FontScale, ThemeMode } from '../types/vsat';
 
 interface HeaderProps {
   route: string;
@@ -10,9 +10,19 @@ interface HeaderProps {
   totalAttempts: number;
   isAdmin: boolean;
   theme: ThemeMode;
+  fontScale: FontScale;
   onNavigate: (route: string) => void;
   onToggleTheme: () => void;
+  onCycleFontScale: () => void;
+  onOpenCommandPalette: () => void;
 }
+
+const FONT_SCALE_LABELS: Record<FontScale, string> = {
+  sm: 'Nhỏ',
+  md: 'Vừa',
+  lg: 'Lớn',
+  xl: 'Rất lớn',
+};
 
 export function Header({
   route,
@@ -22,8 +32,11 @@ export function Header({
   totalAttempts,
   isAdmin,
   theme,
+  fontScale,
   onNavigate,
   onToggleTheme,
+  onCycleFontScale,
+  onOpenCommandPalette,
 }: HeaderProps) {
   const isExams = route === '/exams' || route === '/';
   const isHist = route === '/history';
@@ -46,7 +59,7 @@ export function Header({
           }}
         >
           <span className="brand-mark">
-            <img src={WM_EMBLEM_URL} alt="Biểu tượng Song Ngư LTL" />
+            <img src={WM_EMBLEM_URL} alt="Biểu tượng Song Ngư LTL" width={36} height={36} />
           </span>
           <span className="brand-text">
             <span className="brand-title">
@@ -100,6 +113,26 @@ export function Header({
               {isAdmin && <span className="badge-admin">Admin</span>}
             </button>
           </nav>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onOpenCommandPalette}
+            aria-label="Tìm nhanh đề thi (Ctrl+K)"
+            title="Tìm nhanh (Ctrl+K)"
+          >
+            <Search size={16} aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onCycleFontScale}
+            aria-label={`Đổi cỡ chữ đề bài (hiện tại: ${FONT_SCALE_LABELS[fontScale]})`}
+            title={`Cỡ chữ: ${FONT_SCALE_LABELS[fontScale]} (bấm để đổi)`}
+          >
+            <Type size={16} aria-hidden="true" />
+          </button>
 
           <button
             type="button"

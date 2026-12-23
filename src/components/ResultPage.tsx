@@ -13,8 +13,10 @@ import {
   formatPercent,
   formatScore10Vi,
   formatTime,
+  getGradeAnalytics,
   getMasteryTier,
   gradeVsat,
+  VSAT_CONVERSION_PRESETS,
 } from '../utils/grader';
 import {
   loadStudentMeta,
@@ -25,34 +27,46 @@ import {
 import type {
   AppSettings,
   AttemptRecord,
+  ConversionPresetId,
   PdfExportOptions,
   ReviewFilter,
   VsatExam,
 } from '../types/vsat';
 import { ModalDialog } from './ModalDialog';
 import { QuestionCard } from './QuestionCard';
-import { ScoreRing } from './ScoreCharts';
+import { RadarPartChart, ScoreRing } from './ScoreCharts';
+import { buildChallengeLink, exportExamToLatex, exportResultCardPng } from '../utils/exportUtils';
 
 interface ResultPageProps {
   attempt: AttemptRecord | undefined;
   exam: VsatExam | undefined;
+  allExams: VsatExam[];
+  attempts: AttemptRecord[];
   settings: AppSettings;
   isAdmin: boolean;
   onStartExam: (examId: string) => void;
+  onRetryWrong: (attempt: AttemptRecord) => void;
   onNavigate: (route: string) => void;
+  onUpdateAttemptNote: (attemptId: string, note: string) => void;
   onNotify: (msg: string) => void;
 }
 
 export function ResultPage({
   attempt,
   exam,
+  allExams,
+  attempts,
   settings,
   isAdmin,
   onStartExam,
+  onRetryWrong,
   onNavigate,
+  onUpdateAttemptNote,
   onNotify,
 }: ResultPageProps) {
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
+  const [hideExplanations, setHideExplanations] = useState(false);
+  const [convPreset, setConvPreset] = useState<ConversionPresetId>('ctu2026');
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [ruledLines, setRuledLines] = useState(false);
   const [pdfOptions, setPdfOptions] = useState<PdfExportOptions>(() => {
@@ -70,6 +84,20 @@ export function ResultPage({
     return gradeVsat(exam, attempt.answers);
   }, [exam, attempt]);
 
+  const analytics = useMemo(() => (graded ? getGradeAnalytics(graded) : null), [graded]);
+  const [noteDraft, setNoteDraft] = useState(() => attempt?.note || '');
+
+  const prevSameExam = useMemo(() => {
+    if (!attempt) return null;
+    const same = attempts.filter((a) => a.examId === attempt.examId && a.id !== attempt.id);
+    return same.length > 0 ? same[0] : null;
+  }, [attempts, attempt]);
+
+  const nextExams = useMemo(() => {
+    if (!exam) return [];
+    return allExams.filter((e) => !e.hidden && !e.isVirtual && e.id !== exam.id).slice(0, 3);
+  }, [allExams, exam]);
+
   useEffect(() => {
     const handleAfterPrint = () => {
       setIsPrinting(false);
@@ -80,7 +108,7 @@ export function ResultPage({
 
   if (!attempt) {
     return (
-      <main className="container">
+      <main id="main-content" className="container">
         <div className="empty-state">
           <p className="mb-3 font-semibold" style={{ color: 'var(--tx-2)' }}>
             Không tìm thấy kết quả bài làm.
@@ -331,13 +359,150 @@ export function ResultPage({
           </div>
         </div>
 
+        {analytics && (
+          <div className="mt-4 p-3.5 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[12.5px] no-print" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+            <div>
+              <div style={{ color: 'var(--mu)' }}>Mất oan Phần I (3/4 ý)</div>
+              <strong style={{ color: analytics.tfNearMissCount > 0 ? 'var(--warn)' : 'var(--ok)' }}>
+                {analytics.tfNearMissCount} câu (-{analytics.tfNearMissLostPts}đ)
+              </strong>
+            </div>
+            <div>
+              <div style={{ color: 'var(--mu)' }}>Ý Đúng/Sai chính xác</div>
+              <strong style={{ color: 'var(--tx)' }}>
+                {analytics.tfRightSubs}/{analytics.tfTotalSubs} ý
+              </strong>
+            </div>
+            <div>
+              <div style={{ color: 'var(--mu)' }}>Chuỗi đúng dài nhất</div>
+              <strong style={{ color: 'var(--brand)' }}>{analytics.maxCorrectStreak} câu liên tiếp</strong>
+            </div>
+            <div>
+              <div style={{ color: 'var(--mu)' }}>Sai / Bỏ trống / Rời tab</div>
+              <strong style={{ color: 'var(--tx)' }}>
+                {analytics.wrongCount} sai · {analytics.blankCount} trống
+                {attempt.tabSwitches ? ` · ${attempt.tabSwitches} rời tab` : ''}
+              </strong>
+            </div>
+            <div className="col-span-2 sm:col-span-4 pt-2 flex flex-wrap items-center justify-between gap-2" style={{ borderTop: '1px solid var(--bd)' }}>
+              <span style={{ color: 'var(--mu)' }}>
+                Hệ quy đổi thang 10:{' '}
+                <strong style={{ color: 'var(--brand)' }}>
+                  {formatScore10Vi(convertVsatTo10(graded.totalPts, convPreset))}/10
+                </strong>{' '}
+                ({VSAT_CONVERSION_PRESETS[convPreset].label})
+              </span>
+              <select
+                className="input !w-auto !py-1 !px-2 !text-[12px]"
+                aria-label="Chọn hệ quy đổi điểm"
+                value={convPreset}
+                onChange={(e) => setConvPreset(e.target.value as ConversionPresetId)}
+              >
+                <option value="ctu2026">Bách phân vị CTU 2026</option>
+                <option value="linear">Tuyến tính (điểm / 15)</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {graded && (
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 no-print">
+            <div className="p-3.5 rounded-xl flex flex-col items-center justify-center" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+              <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--tx)' }}>
+                Biểu đồ Radar độ chính xác 4 phần
+              </div>
+              <RadarPartChart
+                p1={formatPercent(graded.p1Pts, graded.p1Max)}
+                p2={formatPercent(graded.p2Pts, graded.p2Max)}
+                p3={formatPercent(graded.p3Pts, graded.p3Max)}
+                p4={formatPercent(graded.p4Pts, graded.p4Max)}
+              />
+            </div>
+
+            <div className="p-3.5 rounded-xl flex flex-col justify-between gap-2.5" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+              <div>
+                <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--tx)' }}>
+                  So sánh &amp; Tự đánh giá lần thi này
+                </div>
+                {prevSameExam ? (
+                  <div className="text-[12.5px] mb-2" style={{ color: 'var(--tx-2)' }}>
+                    So với lần trước ({prevSameExam.score}/{prevSameExam.maxScore}đ):{' '}
+                    <strong style={{ color: graded.totalPts >= prevSameExam.score ? 'var(--ok)' : 'var(--bad)' }}>
+                      {graded.totalPts >= prevSameExam.score ? '+' : ''}
+                      {(graded.totalPts - prevSameExam.score).toFixed(1)} điểm
+                    </strong>
+                  </div>
+                ) : (
+                  <div className="text-[12.5px] mb-2" style={{ color: 'var(--mu)' }}>
+                    Đây là lần đầu bạn làm đề này. Hãy ghi lại lỗi hay mắc để lần sau cải thiện!
+                  </div>
+                )}
+                <textarea
+                  className="input !text-[12.5px] min-h-[76px]"
+                  placeholder="Ghi chú tự rút kinh nghiệm (VD: Sai điều kiện logarit câu 7, cần làm nhanh hơn Phần I)..."
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    onUpdateAttemptNote(attempt.id, noteDraft.trim());
+                    onNotify('Đã lưu ghi chú cho lần thi này.');
+                  }}
+                >
+                  Lưu ghi chú
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="result-actions">
           <button type="button" className="btn btn-brand" onClick={() => setShowPdfModal(true)}>
             <FileDown size={16} aria-hidden="true" /> Xuất kết quả PDF
           </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              const ok = exportResultCardPng(exam, attempt, graded, settings.brandSub);
+              onNotify(ok ? 'Đã tải thẻ ảnh kết quả PNG!' : 'Không thể tạo thẻ ảnh PNG trên trình duyệt này.');
+            }}
+          >
+            Tải thẻ ảnh PNG
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              exportExamToLatex(exam, true);
+              onNotify('Đã xuất file LaTeX (.tex) chuẩn LTL!');
+            }}
+          >
+            Xuất LaTeX (.tex)
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              const link = buildChallengeLink(exam, graded.totalPts, graded.maxScore);
+              navigator.clipboard?.writeText(link).catch(() => {});
+              onNotify('Đã sao chép link Thách đấu! Gửi cho bạn bè để thi cùng đề.');
+            }}
+          >
+            Link thách đấu
+          </button>
           <button type="button" className="btn btn-primary" onClick={() => onStartExam(exam.id)}>
             <RotateCcw size={15} aria-hidden="true" /> Làm lại đề này
           </button>
+          {incorrectCount > 0 && (
+            <button type="button" className="btn btn-warn-soft" onClick={() => onRetryWrong(attempt)}>
+              <RotateCcw size={15} aria-hidden="true" /> Ôn {incorrectCount} câu sai
+            </button>
+          )}
           {lgUrl && (
             <a
               className="btn btn-secondary"
@@ -384,6 +549,13 @@ export function ResultPage({
           >
             Đúng hoàn toàn ({graded.fullCorrectQs})
           </button>
+          <button
+            type="button"
+            className="pill"
+            onClick={() => setHideExplanations((v) => !v)}
+          >
+            {hideExplanations ? 'Hiện tất cả lời giải' : 'Thu gọn lời giải'}
+          </button>
         </div>
       </div>
 
@@ -410,11 +582,35 @@ export function ResultPage({
                 gradeDetail={item.detail}
                 prevContext={effectivePrevContext}
                 showSolutionLines={ruledLines}
+                hideExplanation={hideExplanations}
               />
             );
           })
         )}
       </div>
+
+      {nextExams.length > 0 && (
+        <section className="mt-8 p-4 rounded-2xl no-print" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+          <h2 className="m-0 mb-3 text-[15px] font-extrabold" style={{ color: 'var(--tx)' }}>
+            Đề tiếp theo gợi ý cho bạn
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {nextExams.map((nx) => (
+              <button
+                key={nx.id}
+                type="button"
+                className="text-left p-3 rounded-xl border cursor-pointer"
+                style={{ background: 'var(--card)', borderColor: 'var(--bd)', color: 'var(--tx)' }}
+                onClick={() => onStartExam(nx.id)}
+              >
+                <div className="text-[11px] font-bold mb-1" style={{ color: 'var(--brand)' }}>{nx.tag}</div>
+                <div className="text-[13.5px] font-bold line-clamp-1">{nx.title}</div>
+                <div className="text-[12px] mt-0.5" style={{ color: 'var(--mu)' }}>{nx.questionCount} câu · {nx.durationMinutes}p</div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Print-Only LTL Footer (LTL SKILL §3) */}
       <footer className="print-only print-footer-note" aria-hidden="true">

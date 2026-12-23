@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Save, X } from 'lucide-react';
-import { normalizeExamJson, SAMPLE_EXAM_TEMPLATE } from '../data/exams';
+import { normalizeExamJson, parsePlainTextExam, SAMPLE_EXAM_TEMPLATE } from '../data/exams';
+import { MathText } from './MathText';
 import type { ExamOverride, VsatExam } from '../types/vsat';
 import { ModalDialog } from './ModalDialog';
 
@@ -30,6 +31,9 @@ export function ExamEditorModal({
   const [hidden, setHidden] = useState(false);
   const [questionsJson, setQuestionsJson] = useState('');
   const [error, setError] = useState('');
+  const [quickText, setQuickText] = useState('');
+  const [showQuickImport, setShowQuickImport] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -220,6 +224,77 @@ export function ExamEditorModal({
               </span>
             )}
           </div>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowQuickImport((v) => !v)}
+            >
+              {showQuickImport ? 'Ẩn nhập nhanh Word/Text' : 'Nhập nhanh từ văn bản Word/Text'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowPreview((v) => !v)}
+            >
+              {showPreview ? 'Ẩn xem trước KaTeX' : 'Xem trước KaTeX trực tiếp'}
+            </button>
+          </div>
+          {showQuickImport && (
+            <div className="mb-3 p-3 rounded-xl space-y-2" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+              <div className="text-[12px]" style={{ color: 'var(--mu)' }}>
+                Dán văn bản mẫu dạng: <code>Câu 1: ... A. ... B. ... Đáp án: A</code> rồi bấm Chuyển sang JSON.
+              </div>
+              <textarea
+                className="input min-h-[90px] text-[12.5px]"
+                placeholder="Câu 1: Giá trị của $\\log_2 8$ là:
+A. 2
+B. 3
+C. 4
+D. 8
+Đáp án: B"
+                value={quickText}
+                onChange={(e) => setQuickText(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  try {
+                    const parsed = parsePlainTextExam(quickText, title || 'Đề nhập nhanh');
+                    setQuestionsJson(JSON.stringify(parsed.questions, null, 2));
+                    setShowQuickImport(false);
+                    setError('');
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Không thể phân tích văn bản.');
+                  }
+                }}
+              >
+                Chuyển văn bản sang JSON
+              </button>
+            </div>
+          )}
+          {showPreview && (() => {
+            try {
+              const arr = JSON.parse(questionsJson);
+              const first = Array.isArray(arr) ? arr[0] : null;
+              if (!first) return null;
+              return (
+                <div className="mb-3 p-3 rounded-xl text-[13px]" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+                  <div className="text-[11px] font-bold mb-1" style={{ color: 'var(--brand)' }}>
+                    Xem trước Câu 1 ({arr.length} câu hợp lệ):
+                  </div>
+                  <MathText text={String(first.stem || '')} as="div" />
+                </div>
+              );
+            } catch {
+              return (
+                <div className="mb-3 p-2.5 rounded-xl text-[12px]" style={{ background: 'var(--bg-2)', color: 'var(--bad)' }}>
+                  JSON đang lỗi cú pháp — chưa thể xem trước KaTeX.
+                </div>
+              );
+            }
+          })()}
           <textarea
             id="ed-json"
             className="textarea"

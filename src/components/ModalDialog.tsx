@@ -27,6 +27,7 @@ export function ModalDialog({
     if (!dialog) return;
 
     if (open) {
+      document.body.style.overflow = 'hidden';
       if (!dialog.open) {
         try {
           dialog.showModal();
@@ -34,9 +35,15 @@ export function ModalDialog({
           dialog.setAttribute('open', '');
         }
       }
-    } else if (dialog.open) {
-      dialog.close();
+    } else {
+      document.body.style.overflow = '';
+      if (dialog.open) {
+        dialog.close();
+      }
     }
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [open]);
 
   useEffect(() => {

@@ -298,3 +298,62 @@ export function DistributionBarChart({ buckets }: { buckets: DistBucket[] }) {
     </div>
   );
 }
+
+
+interface RadarPartChartProps {
+  p1: number; // 0..100
+  p2: number;
+  p3: number;
+  p4: number;
+}
+
+export function RadarPartChart({ p1, p2, p3, p4 }: RadarPartChartProps) {
+  const cx = 110;
+  const cy = 92;
+  const r = 64;
+  const clamp = (v: number) => Math.max(0.08, Math.min(1, v / 100));
+  const pts = [
+    [cx, cy - r * clamp(p1)], // Top: P1 TF
+    [cx + r * clamp(p2), cy], // Right: P2 MCQ
+    [cx, cy + r * clamp(p3)], // Bottom: P3 Match
+    [cx - r * clamp(p4), cy], // Left: P4 Short
+  ];
+  const poly = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+
+  return (
+    <svg
+      viewBox="0 0 220 186"
+      className="w-full max-w-[230px] h-auto mx-auto"
+      role="img"
+      aria-label={`Biểu đồ Radar 4 phần: Đúng/Sai ${p1}%, Trắc nghiệm ${p2}%, Ghép cột ${p3}%, Trả lời ngắn ${p4}%`}
+    >
+      {[0.25, 0.5, 0.75, 1].map((lv) => (
+        <polygon
+          key={lv}
+          points={`${cx},${cy - r * lv} ${cx + r * lv},${cy} ${cx},${cy + r * lv} ${cx - r * lv},${cy}`}
+          fill="none"
+          stroke="var(--bd)"
+          strokeWidth="1"
+        />
+      ))}
+      <line x1={cx} y1={cy - r} x2={cx} y2={cy + r} stroke="var(--bd)" strokeWidth="1" />
+      <line x1={cx - r} y1={cy} x2={cx + r} y2={cy} stroke="var(--bd)" strokeWidth="1" />
+      <polygon points={poly} fill="rgba(0, 61, 142, 0.22)" stroke="var(--pri)" strokeWidth="2.2" />
+      {pts.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="3.6" fill="var(--brand)" />
+      ))}
+      <text x={cx} y={14} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--tx)">
+        Đ/S ({p1}%)
+      </text>
+      <text x={214} y={cy + 4} textAnchor="end" fontSize="10.5" fontWeight="700" fill="var(--tx)">
+        TN ({p2}%)
+      </text>
+      <text x={cx} y={178} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="var(--tx)">
+        Ghép ({p3}%)
+      </text>
+      <text x={6} y={cy + 4} textAnchor="start" fontSize="10.5" fontWeight="700" fill="var(--tx)">
+        TLN ({p4}%)
+      </text>
+    </svg>
+  );
+}

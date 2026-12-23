@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -8,7 +8,7 @@ import {
   LockKeyhole,
   ShieldCheck,
 } from 'lucide-react';
-import { DEFAULT_ADMIN_PIN } from '../utils/adminAuth';
+import { DEFAULT_ADMIN_PIN, getAdminLockoutRemainingSec } from '../utils/adminAuth';
 
 interface AdminLoginGateProps {
   isDefaultPin: boolean;
@@ -26,9 +26,25 @@ export function AdminLoginGate({
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [lockSec, setLockSec] = useState(() => getAdminLockoutRemainingSec());
+
+  useEffect(() => {
+    if (lockSec <= 0) return;
+    const id = window.setInterval(() => {
+      const rem = getAdminLockoutRemainingSec();
+      setLockSec(rem);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [lockSec]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const rem = getAdminLockoutRemainingSec();
+    if (rem > 0) {
+      setLockSec(rem);
+      setError(`Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${rem} giây.`);
+      return;
+    }
     if (!pin.trim()) {
       setError('Vui lòng nhập mã PIN quản trị.');
       return;
@@ -38,7 +54,13 @@ export function AdminLoginGate({
     try {
       const ok = await onUnlock(pin, remember);
       if (!ok) {
-        setError('Mã PIN chưa chính xác. Vui lòng thử lại.');
+        const nextLock = getAdminLockoutRemainingSec();
+        setLockSec(nextLock);
+        setError(
+          nextLock > 0
+            ? `Nhập sai quá 5 lần. Tạm khóa trong ${nextLock} giây.`
+            : 'Mã PIN chưa chính xác. Vui lòng thử lại.'
+        );
       } else {
         setPin('');
       }
@@ -48,7 +70,7 @@ export function AdminLoginGate({
   };
 
   return (
-    <main className="container flex items-center justify-center py-8 sm:py-14">
+    <main id="main-content" className="container flex items-center justify-center py-8 sm:py-14">
       <section className="settings-card w-full max-w-[460px] !p-7 sm:!p-8" aria-labelledby="admin-login-title">
         <div className="flex flex-col items-center text-center mb-6">
           <div
@@ -84,6 +106,7 @@ export function AdminLoginGate({
                 placeholder="Nhập mã PIN..."
                 autoComplete="current-password"
                 autoFocus
+                disabled={lockSec > 0}
                 value={pin}
                 onChange={(e) => {
                   setPin(e.target.value);
@@ -108,7 +131,7 @@ export function AdminLoginGate({
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
             />
-            <span>Ghi nhớ phiên quản trị trên trình duyệt này</span>
+            <span>Ghi nhớ phiên quản trị (tự hết hạn sau 7 ngày; nếu bỏ chọn sẽ hết hạn sau 30 phút)</span>
           </label>
 
           {error && (
@@ -130,11 +153,15 @@ export function AdminLoginGate({
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || lockSec > 0}
             className="btn btn-primary w-full min-h-[44px]"
           >
             <ShieldCheck size={16} aria-hidden="true" />
-            {submitting ? 'Đang kiểm tra…' : 'Đăng nhập Quản trị'}
+            {lockSec > 0
+              ? `Tạm khóa (${lockSec}s)`
+              : submitting
+                ? 'Đang kiểm tra…'
+                : 'Đăng nhập Quản trị'}
           </button>
 
           <button
@@ -147,7 +174,7 @@ export function AdminLoginGate({
         </form>
 
         <div className="mt-5 pt-4 text-[12px] leading-relaxed" style={{ borderTop: '1px solid var(--bd)', color: 'var(--mu)' }}>
-          <strong>Lưu ý:</strong> Chế độ quản trị này lưu và băm mã PIN (SHA-256) cục bộ trên trình duyệt (<code>localStorage</code>), phù hợp cho sử dụng cá nhân hoặc lớp học không cần máy chủ riêng.
+          <strong>Lưu ý:</strong> Mã PIN được băm bằng <strong>PBKDF2 (100.000 vòng)</strong> và tự khóa 30 giây nếu nhập sai quá 5 lần.
         </div>
       </section>
     </main>

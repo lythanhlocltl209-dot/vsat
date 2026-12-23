@@ -1,17 +1,33 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowRight,
+  BookOpen,
   Check,
+  Clock,
   ExternalLink,
   Eye,
   EyeOff,
   FileText,
+  Flag,
   LayoutGrid,
+  Maximize2,
+  Minimize2,
   Pause,
+  PenTool,
   Play,
+  Sparkles,
   X,
 } from 'lucide-react';
-import { countAnswered, formatTime, isQuestionAnswered } from '../utils/grader';
+import {
+  countAnswered,
+  formatTime,
+  getIncompleteQuestions,
+  isQuestionAnswered,
+} from '../utils/grader';
+import { FormulaDrawer } from './FormulaDrawer';
+import { ScratchpadModal } from './ScratchpadModal';
+import type { ChallengeInfo } from '../utils/exportUtils';
 import { safeDriveId } from '../utils/storage';
 import type {
   ActiveExamState,
@@ -32,7 +48,16 @@ interface ExamRoomProps {
   onSetMcq: (qNum: string, val: string) => void;
   onSetMatch: (qNum: string, col1Id: string, val: string) => void;
   onSetShort: (qNum: string, val: string) => void;
+  zenMode: boolean;
+  onToggleZenMode: () => void;
   onTogglePause: () => void;
+  challenge?: ChallengeInfo | null;
+  onToggleFlag: (qNum: string) => void;
+  onToggleEliminate: (qNum: string, key: string) => void;
+  onClearAnswer: (qNum: string) => void;
+  onTogglePracticeMode: () => void;
+  onToggleUntimed: () => void;
+  onNotify: (msg: string) => void;
   onSubmitExam: () => void;
 }
 
@@ -54,14 +79,34 @@ export function ExamRoom({
   onSetMcq,
   onSetMatch,
   onSetShort,
+  zenMode,
+  onToggleZenMode,
   onTogglePause,
+  challenge,
+  onToggleFlag,
+  onToggleEliminate,
+  onClearAnswer,
+  onTogglePracticeMode,
+  onToggleUntimed,
+  onNotify,
   onSubmitExam,
 }: ExamRoomProps) {
   const [vsatPart, setVsatPart] = useState<VsatPartFilter>('all');
+  const [singleMode, setSingleMode] = useState(false);
+  const [singleIdx, setSingleIdx] = useState(0);
+  const [hideTimer, setHideTimer] = useState(false);
   const [showPdfDrawer, setShowPdfDrawer] = useState(false);
+  const [showFormulaDrawer, setShowFormulaDrawer] = useState(false);
+  const [showScratchpad, setShowScratchpad] = useState(false);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showPaletteSheet, setShowPaletteSheet] = useState(false);
   const [adminRevealAnswers, setAdminRevealAnswers] = useState(false);
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const flaggedSet = useMemo(() => new Set(activeExam.flagged || []), [activeExam.flagged]);
+  const incompleteList = useMemo(() => getIncompleteQuestions(exam, activeExam.answers), [exam, activeExam.answers]);
 
   const ua = activeExam.answers;
   const qs = exam.questions || [];
@@ -114,6 +159,16 @@ export function ExamRoom({
   const handleJumpQuestion = useCallback(
     (numStr: string) => {
       setShowPaletteSheet(false);
+      setShowSubmitModal(false);
+      if (singleMode) {
+        const targetIdx = qs.findIndex((q, i) => String(q.number || i + 1) === numStr);
+        if (targetIdx >= 0) {
+          setVsatPart('all');
+          setSingleIdx(targetIdx);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
       if (vsatPart !== 'all') {
         setVsatPart('all');
         requestAnimationFrame(() => {
@@ -127,12 +182,86 @@ export function ExamRoom({
         if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     },
-    [vsatPart]
+    [vsatPart, singleMode, qs]
   );
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, []);
+
+  // Preload next question image in single-question mode
+  useEffect(() => {
+    if (!singleMode) return;
+    const nextQ = visible[singleIdx + 1]?.q;
+    if (nextQ?.image) {
+      const img = new Image();
+      img.src = nextQ.image;
+    }
+  }, [singleMode, singleIdx, visible]);
+
+  // Keyboard shortcuts inside ExamRoom
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        setShowSubmitModal(true);
+        return;
+      }
+      if (isInput) return;
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        onTogglePause();
+      } else if (e.key === 'z' || e.key === 'Z') {
+        e.preventDefault();
+        onToggleZenMode();
+      } else if (singleMode && e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSingleIdx((i) => Math.min(visible.length - 1, i + 1));
+      } else if (singleMode && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSingleIdx((i) => Math.max(0, i - 1));
+      } else if (singleMode && (e.key === 'f' || e.key === 'F')) {
+        const cur = visible[singleIdx];
+        if (cur) onToggleFlag(String(cur.q.number || cur.idx + 1));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [singleMode, singleIdx, visible, onTogglePause, onToggleZenMode, onToggleFlag]);
+
+  const handleReportIssue = useCallback(
+    (qNum: string) => {
+      const text = `[Báo lỗi V-SAT LTL] Đề: ${exam.title} (${exam.id}) - Câu ${qNum}`;
+      navigator.clipboard?.writeText(text).catch(() => {});
+      onNotify(`Đã sao chép mẫu báo lỗi Câu ${qNum}. Hãy gửi cho giáo viên/Admin để chỉnh sửa!`);
+    },
+    [exam.id, exam.title, onNotify]
+  );
+
+  const renderedItems = useMemo(() => {
+    if (!singleMode) return visible;
+    const safeIdx = Math.min(Math.max(0, singleIdx), Math.max(0, visible.length - 1));
+    return visible[safeIdx] ? [visible[safeIdx]] : [];
+  }, [singleMode, singleIdx, visible]);
 
   return (
     <>
-      <main className="container container-exam">
+      <div className="exam-top-progress no-print" aria-hidden="true">
+        <div className="exam-top-progress-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <main id="main-content" className="container container-exam">
         <div className="room-topbar">
           <div className="min-w-0 flex-1">
             <h1 className="room-title">{exam.title}</h1>
@@ -172,13 +301,96 @@ export function ExamRoom({
               </button>
             )}
 
+            <button
+              type="button"
+              className={`btn btn-sm ${singleMode ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => {
+                setSingleMode((m) => !m);
+                setSingleIdx(0);
+              }}
+              title="Chế độ xem 1 câu/trang giống phần mềm thi V-SAT thật"
+            >
+              {singleMode ? 'Xem tất cả câu' : 'Chế độ 1 câu/trang'}
+            </button>
+
+            <button
+              type="button"
+              className={`btn btn-sm ${activeExam.practiceMode ? 'btn-warn-soft' : 'btn-secondary'}`}
+              onClick={onTogglePracticeMode}
+              title="Bật chế độ tự luyện cho phép kiểm tra đáp án từng câu ngay lập tức"
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              {activeExam.practiceMode ? 'Tự luyện: Bật' : 'Tự luyện'}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowFormulaDrawer(true)}
+              title="Mở bảng tra cứu công thức Toán V-SAT nhanh"
+            >
+              <BookOpen size={14} aria-hidden="true" /> Công thức
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setShowScratchpad(true)}
+              title="Mở bảng nháp vẽ tay Canvas"
+            >
+              <PenTool size={14} aria-hidden="true" /> Bảng nháp
+            </button>
+
+            <button
+              type="button"
+              className={`btn btn-sm ${activeExam.untimed ? 'btn-warn-soft' : 'btn-secondary'}`}
+              onClick={onToggleUntimed}
+              title="Bật chế độ làm bài không giới hạn thời gian"
+            >
+              {activeExam.untimed ? 'Không giới hạn giờ' : 'Đếm ngược'}
+            </button>
+
+            <button
+              type="button"
+              className={`btn btn-sm ${zenMode ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={onToggleZenMode}
+              title="Chế độ tập trung ẩn Header/Footer (phím Z)"
+            >
+              {zenMode ? 'Thoát tập trung' : 'Tập trung'}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleToggleFullscreen}
+              title="Chế độ toàn màn hình"
+              aria-label={isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+            >
+              {isFullscreen ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
+            </button>
+
             <button type="button" className="btn btn-secondary btn-sm" onClick={onNavigateExams}>
               <ArrowLeft size={14} aria-hidden="true" /> Kho đề
             </button>
           </div>
         </div>
 
-        <div className="room-grid">
+        {challenge && challenge.examId === exam.id && (
+          <div className="mb-3 p-3 rounded-xl text-[13.5px] font-semibold no-print" style={{ background: 'var(--butter)', border: '1.5px solid var(--ltl-bd)', color: 'var(--tx)' }}>
+            Thách đấu từ <strong>{challenge.from}</strong>: Đạt <strong>{challenge.score}/{challenge.maxScore} điểm</strong> ở đề này — bạn có vượt qua được không?
+          </div>
+        )}
+        <div
+          className="room-grid"
+          onTouchStart={(e) => singleMode && setTouchStartX(e.changedTouches[0]?.clientX ?? null)}
+          onTouchEnd={(e) => {
+            if (!singleMode || touchStartX === null) return;
+            const dx = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+            setTouchStartX(null);
+            if (dx < -55) setSingleIdx((i) => Math.min(visible.length - 1, i + 1));
+            else if (dx > 55) setSingleIdx((i) => Math.max(0, i - 1));
+          }}
+        >
           <div className="min-w-0">
             <div className="part-bar">
               <div className="part-pills no-scrollbar" role="tablist" aria-label="Lọc theo phần">
@@ -227,24 +439,78 @@ export function ExamRoom({
               </div>
             )}
 
-            {visible.map((x) => {
-              const qNum = String(x.q.number || x.idx + 1);
-              return (
-                <QuestionCard
-                  key={`${exam.id}-${qNum}`}
-                  question={x.q}
-                  index={x.idx}
-                  userAnswer={ua[qNum]}
-                  gradeDetail={null}
-                  prevContext={x.prevContext}
-                  revealAnswer={isAdmin && adminRevealAnswers}
-                  onSetTf={onSetTf}
-                  onSetMcq={onSetMcq}
-                  onSetMatch={onSetMatch}
-                  onSetShort={onSetShort}
-                />
-              );
-            })}
+            {activeExam.paused ? (
+              <section className="settings-card text-center !py-12 my-4">
+                <h2 className="m-0 mb-2 text-[20px] font-extrabold" style={{ color: 'var(--tx)' }}>
+                  Bài thi đang tạm dừng
+                </h2>
+                <p className="m-0 mb-5 text-[14px]" style={{ color: 'var(--mu)' }}>
+                  Nội dung câu hỏi được che tạm để đảm bảo công bằng thời gian làm bài.
+                </p>
+                <button type="button" className="btn btn-primary" onClick={onTogglePause}>
+                  <Play size={15} aria-hidden="true" /> Tiếp tục làm bài (phím P)
+                </button>
+              </section>
+            ) : (
+              <>
+                {renderedItems.map((x) => {
+                  const qNum = String(x.q.number || x.idx + 1);
+                  return (
+                    <QuestionCard
+                      key={`${exam.id}-${qNum}`}
+                      question={x.q}
+                      index={x.idx}
+                      userAnswer={ua[qNum]}
+                      gradeDetail={null}
+                      prevContext={singleMode ? null : x.prevContext}
+                      revealAnswer={isAdmin && adminRevealAnswers}
+                      isFlagged={flaggedSet.has(qNum)}
+                      practiceMode={Boolean(activeExam.practiceMode)}
+                      eliminatedKeys={activeExam.eliminated?.[qNum]}
+                      onToggleEliminate={onToggleEliminate}
+                      onToggleFlag={onToggleFlag}
+                      onClearAnswer={onClearAnswer}
+                      onReportIssue={handleReportIssue}
+                      onOpenLightbox={(s, a) => setLightbox({ src: s, alt: a })}
+                      onSetTf={onSetTf}
+                      onSetMcq={onSetMcq}
+                      onSetMatch={onSetMatch}
+                      onSetShort={onSetShort}
+                    />
+                  );
+                })}
+
+                {singleMode && visible.length > 0 && (
+                  <div className="flex items-center justify-between gap-2 my-4 p-3 rounded-xl no-print" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary min-h-[42px]"
+                      disabled={singleIdx <= 0}
+                      onClick={() => {
+                        setSingleIdx((i) => Math.max(0, i - 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      <ArrowLeft size={15} aria-hidden="true" /> Câu trước (←)
+                    </button>
+                    <span className="text-[13px] font-bold" style={{ color: 'var(--tx-2)' }}>
+                      Câu {singleIdx + 1} / {visible.length}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-primary min-h-[42px]"
+                      disabled={singleIdx >= visible.length - 1}
+                      onClick={() => {
+                        setSingleIdx((i) => Math.min(visible.length - 1, i + 1));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    >
+                      Câu sau (→) <ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
 
           {/* Desktop sticky sidebar (>= 1024px) */}
@@ -254,7 +520,18 @@ export function ExamRoom({
                 <div className="timer-lbl">
                   {activeExam.paused ? 'Đang tạm dừng' : 'Thời gian còn lại'}
                 </div>
-                <div className="timer-val">{formatTime(activeExam.remainingSec)}</div>
+                <div className="timer-val inline-flex items-center gap-2">
+                  <span>{hideTimer && !urgent ? '••:••' : formatTime(activeExam.remainingSec)}</span>
+                  <button
+                    type="button"
+                    className="icon-btn icon-btn-sm border-0 bg-transparent"
+                    onClick={() => setHideTimer((v) => !v)}
+                    aria-label={hideTimer ? 'Hiện đồng hồ' : 'Ẩn đồng hồ'}
+                    title={hideTimer ? 'Hiện đồng hồ' : 'Ẩn đồng hồ cho đỡ áp lực'}
+                  >
+                    <Clock size={14} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onTogglePause}>
                 {activeExam.paused ? (
@@ -300,7 +577,7 @@ export function ExamRoom({
                         <button
                           key={it.num}
                           type="button"
-                          className={`pal-btn ${it.answered ? 'done' : ''}`}
+                          className={`pal-btn ${it.answered ? 'done' : ''} ${flaggedSet.has(it.num) ? 'is-flagged' : ''}`}
                           onClick={() => handleJumpQuestion(it.num)}
                           aria-label={`Đi tới câu ${it.num}${it.answered ? ' (đã trả lời)' : ''}`}
                         >
@@ -388,7 +665,7 @@ export function ExamRoom({
               Bảng câu hỏi ({done}/{qs.length})
             </h1>
             <div className="text-[12px]" style={{ color: 'var(--mu)' }}>
-              Chạm số câu để chuyển nhanh · Nền xanh là đã trả lời
+              Chạm số câu để chuyển nhanh · Xanh: đã làm · Viền vàng: gắn cờ
             </div>
           </div>
           <button
@@ -417,7 +694,7 @@ export function ExamRoom({
                   <button
                     key={it.num}
                     type="button"
-                    className={`pal-btn ${it.answered ? 'done' : ''}`}
+                    className={`pal-btn ${it.answered ? 'done' : ''} ${flaggedSet.has(it.num) ? 'is-flagged' : ''}`}
                     onClick={() => handleJumpQuestion(it.num)}
                   >
                     {it.num}
@@ -462,13 +739,33 @@ export function ExamRoom({
         <h1 id="submit-modal-title" className="dialog-title">
           Xác nhận nộp bài?
         </h1>
-        <p className="m-0 mb-5 text-[14.5px]" style={{ color: 'var(--tx-2)' }}>
+        <p className="m-0 mb-3 text-[14.5px]" style={{ color: 'var(--tx-2)' }}>
           Bạn đã trả lời <strong>{done}/{qs.length}</strong> câu hỏi ({pct}%).{' '}
-          {done < qs.length
-            ? `Còn ${qs.length - done} câu chưa trả lời. `
-            : 'Bạn đã hoàn thành toàn bộ câu hỏi! '}
-          Hệ thống sẽ chấm điểm tự động ngay sau khi nộp và cho phép xuất phiếu kết quả PDF.
+          {incompleteList.length > 0
+            ? `Còn ${incompleteList.length} câu chưa làm hoặc chưa đủ ý. `
+            : 'Bạn đã hoàn thành đủ tất cả các ý! '}
+          {flaggedSet.size > 0 && `Có ${flaggedSet.size} câu đang gắn cờ xem lại. `}
+          Hệ thống sẽ chấm điểm tự động ngay sau khi nộp.
         </p>
+        {incompleteList.length > 0 && (
+          <div className="mb-4 p-3 rounded-xl max-h-[150px] overflow-y-auto" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+            <div className="text-[12px] font-bold mb-2" style={{ color: 'var(--warn)' }}>
+              Bấm vào câu để nhảy nhanh tới bổ sung:
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {incompleteList.map((inc) => (
+                <button
+                  key={inc.num}
+                  type="button"
+                  className="btn btn-secondary btn-sm !text-[11.5px] !py-1 !px-2"
+                  onClick={() => handleJumpQuestion(inc.num)}
+                >
+                  Câu {inc.num} ({inc.reason})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex justify-end gap-2">
           <button
             type="button"
@@ -489,6 +786,30 @@ export function ExamRoom({
             Nộp &amp; Chấm điểm
           </button>
         </div>
+      </ModalDialog>
+
+      <FormulaDrawer open={showFormulaDrawer} onClose={() => setShowFormulaDrawer(false)} />
+      <ScratchpadModal open={showScratchpad} onClose={() => setShowScratchpad(false)} />
+
+      <ModalDialog
+        open={Boolean(lightbox)}
+        onClose={() => setLightbox(null)}
+        variant="lg"
+        ariaLabel={lightbox?.alt || 'Xem ảnh phóng to'}
+      >
+        {lightbox && (
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <strong className="text-[14px]" style={{ color: 'var(--tx)' }}>{lightbox.alt}</strong>
+              <button type="button" className="icon-btn icon-btn-sm" onClick={() => setLightbox(null)} aria-label="Đóng ảnh">
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex justify-center overflow-auto max-h-[72vh]">
+              <img src={lightbox.src} alt={lightbox.alt} className="q-exam-img max-w-full h-auto rounded-lg" />
+            </div>
+          </div>
+        )}
       </ModalDialog>
     </>
   );

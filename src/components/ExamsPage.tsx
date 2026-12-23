@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -11,24 +11,36 @@ import {
   Pencil,
   Search,
   Trash2,
+  Flame,
+  Link2,
+  Play,
+  RotateCcw,
+  Shuffle,
   Upload,
   X,
 } from 'lucide-react';
 import { WM_EMBLEM_URL } from '../data/watermarks';
 import { usePointerSpotlight } from '../hooks/useUiMotion';
 import type {
+  ActiveExamState,
   AppSettings,
   AttemptRecord,
+  ExamSortMode,
   SourceFilter,
   StatusFilter,
+  StudyStreak,
   VsatExam,
 } from '../types/vsat';
-import { formatPercent, getMasteryTier } from '../utils/grader';
+import { convertVsatTo10, formatPercent, formatScore10Vi, getMasteryTier } from '../utils/grader';
+import { getAvailableTopics } from '../data/exams';
+import { computeAchievements } from '../utils/exportUtils';
 import { MiniScoreBars, ScoreRing } from './ScoreCharts';
 
 interface ExamsPageProps {
   exams: VsatExam[];
   attempts: AttemptRecord[];
+  activeExam: ActiveExamState | null;
+  streak: StudyStreak;
   settings: AppSettings;
   isAdmin: boolean;
   searchQuery: string;
@@ -39,6 +51,14 @@ interface ExamsPageProps {
   onStatusFilterChange: (filter: StatusFilter) => void;
   onResetFilter: () => void;
   onStartExam: (examId: string) => void;
+  onResumeExam: () => void;
+  onDiscardActiveExam: () => void;
+  onStartRandomExam: () => void;
+  onStartWrongReview: () => void;
+  onStartPartPractice: (part: 'tf' | 'mcq' | 'match' | 'short') => void;
+  onStartTopicPractice: (topic: string) => void;
+  onStartMiniExam: () => void;
+  onCopyExamLink: (examId: string) => void;
   onDeleteCustom: (examId: string) => void;
   onImportFiles: (files: File[]) => void;
   onNavigate: (route: string) => void;
@@ -52,6 +72,7 @@ interface ExamCardProps {
   st?: { count: number; bestScore: number; bestMax: number; lastAttempt: AttemptRecord };
   isAdmin: boolean;
   onStartExam: (examId: string) => void;
+  onCopyExamLink: (examId: string) => void;
   onInspectExam: (exam: VsatExam) => void;
   onEditExam: (exam: VsatExam) => void;
   onToggleHideExam: (examId: string) => void;
@@ -63,6 +84,7 @@ function ExamCard({
   st,
   isAdmin,
   onStartExam,
+  onCopyExamLink,
   onInspectExam,
   onEditExam,
   onToggleHideExam,
@@ -209,6 +231,8 @@ function ExamCard({
 export function ExamsPage({
   exams,
   attempts,
+  activeExam,
+  streak,
   settings,
   isAdmin,
   searchQuery,
@@ -219,6 +243,14 @@ export function ExamsPage({
   onStatusFilterChange,
   onResetFilter,
   onStartExam,
+  onResumeExam,
+  onDiscardActiveExam,
+  onStartRandomExam,
+  onStartWrongReview,
+  onStartPartPractice,
+  onStartTopicPractice,
+  onStartMiniExam,
+  onCopyExamLink,
   onDeleteCustom,
   onImportFiles,
   onNavigate,
@@ -226,6 +258,21 @@ export function ExamsPage({
   onEditExam,
   onToggleHideExam,
 }: ExamsPageProps) {
+  const [sortMode, setSortMode] = useState<ExamSortMode>('default');
+  const [simScore, setSimScore] = useState<number>(115);
+  const topics = useMemo(() => getAvailableTopics(exams), [exams]);
+  const [selectedTopic, setSelectedTopic] = useState<string>(() => topics[0]?.topic || '');
+  const achievements = useMemo(() => computeAchievements(attempts, streak), [attempts, streak]);
+  const weeklyCount = useMemo(() => {
+    const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+    return attempts.filter((a) => (a.submittedTs || 0) >= weekAgo).length;
+  }, [attempts]);
+
+  const daysUntilExam = useMemo(() => {
+    const target = new Date(settings.examDateIso || '2027-05-15').getTime();
+    const diff = Math.ceil((target - Date.now()) / (24 * 3600 * 1000));
+    return Number.isFinite(diff) && diff > 0 ? diff : null;
+  }, [settings.examDateIso]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const heroRef = useRef<HTMLDivElement | null>(null);
   usePointerSpotlight(heroRef);
@@ -304,7 +351,7 @@ export function ExamsPage({
   });
 
   return (
-    <main className="container">
+    <main id="main-content" className="container">
       {/* Astryx Butter Split Hero + Warm-White Progress Hub */}
       <section className="hero-grid" aria-label="Tổng quan phòng luyện đề">
         <div ref={heroRef} className="hero-banner anim-enter">
@@ -566,21 +613,141 @@ export function ExamsPage({
           </button>
         </div>
       ) : (
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px]" style={{ color: 'var(--mu)' }}>
+            {streak.current > 0 && (
+              <span className="chip chip-warn inline-flex items-center gap-1">
+                <Flame size={12} aria-hidden="true" /> Chuỗi {streak.current} ngày (Kỷ lục: {streak.best})
+              </span>
+            )}
+            <span className={`chip ${weeklyCount >= 3 ? 'chip-ok' : 'chip-neutral'}`}>
+              Mục tiêu tuần: {Math.min(weeklyCount, 3)}/3 đề
+            </span>
+            {daysUntilExam && (
+              <span className="chip chip-blue">Còn {daysUntilExam} ngày tới V-SAT 2027</span>
+            )}
+          </div>
+          <label className="inline-flex items-center gap-1.5 text-[12.5px]" style={{ color: 'var(--mu)' }}>
+            <span>Sắp xếp:</span>
+            <select
+              className="input !w-auto !py-1 !px-2.5 !text-[12.5px]"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as ExamSortMode)}
+            >
+              <option value="default">Mặc định</option>
+              <option value="unattempted">Chưa làm trước</option>
+              <option value="lowest">Điểm thấp nhất trước</option>
+              <option value="newest">Đề tùy chỉnh mới nhất</option>
+            </select>
+          </label>
+        </div>
+
+        {activeExam && (
+          <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3" style={{ background: 'var(--butter)', border: '1.5px solid var(--ltl-bd)' }}>
+            <div className="text-[13.5px]" style={{ color: 'var(--tx)' }}>
+              <strong>Bạn đang có bài làm dở:</strong>{' '}
+              {activeExam.virtualExam?.title || exams.find((e) => e.id === activeExam.examId)?.title || activeExam.examId}
+            </div>
+            <div className="flex items-center gap-2">
+              <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
+                <Play size={13} aria-hidden="true" /> Tiếp tục làm bài
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={onDiscardActiveExam}>
+                Hủy bài dở
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+          <div className="text-[13px] font-bold" style={{ color: 'var(--tx)' }}>
+            Luyện nhanh thông minh:
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button type="button" className="btn btn-primary btn-sm" onClick={onStartRandomExam}>
+              <Shuffle size={13} aria-hidden="true" /> Đề trộn 25 câu
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onStartMiniExam}>
+              <Clock size={13} aria-hidden="true" /> Đề mini 15p
+            </button>
+            {attempts.length > 0 && (
+              <button type="button" className="btn btn-warn-soft btn-sm" onClick={onStartWrongReview}>
+                <RotateCcw size={13} aria-hidden="true" /> Sổ tay câu sai
+              </button>
+            )}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('tf')}>
+              Luyện Đ/S
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('mcq')}>
+              Luyện TN
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('match')}>
+              Luyện Ghép cột
+            </button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('short')}>
+              Luyện TLN
+            </button>
+            {topics.length > 0 && (
+              <div className="inline-flex items-center gap-1">
+                <select
+                  className="input !w-auto !py-1 !px-2 !text-[12px]"
+                  aria-label="Chọn chuyên đề Toán để luyện"
+                  value={selectedTopic || topics[0].topic}
+                  onChange={(e) => setSelectedTopic(e.target.value)}
+                >
+                  {topics.map((t) => (
+                    <option key={t.topic} value={t.topic}>
+                      {t.topic} ({t.count})
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onStartTopicPractice(selectedTopic || topics[0].topic)}
+                >
+                  Luyện CĐ
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
         <section className="exam-grid" aria-label="Danh sách đề thi V-SAT">
-          {filtered.map((exam) => (
-            <ExamCard
-              key={exam.id}
-              exam={exam}
-              st={examStatsMap.get(exam.id)}
-              isAdmin={isAdmin}
-              onStartExam={onStartExam}
-              onInspectExam={onInspectExam}
-              onEditExam={onEditExam}
-              onToggleHideExam={onToggleHideExam}
-              onDeleteCustom={onDeleteCustom}
-            />
-          ))}
+          {[...filtered]
+            .sort((a, b) => {
+              if (sortMode === 'unattempted') {
+                const sa = examStatsMap.has(a.id) ? 1 : 0;
+                const sb = examStatsMap.has(b.id) ? 1 : 0;
+                return sa - sb;
+              }
+              if (sortMode === 'lowest') {
+                const sa = examStatsMap.get(a.id)?.bestScore ?? 999;
+                const sb = examStatsMap.get(b.id)?.bestScore ?? 999;
+                return sa - sb;
+              }
+              if (sortMode === 'newest') {
+                return (b.isCustom ? 1 : 0) - (a.isCustom ? 1 : 0);
+              }
+              return 0;
+            })
+            .map((exam) => (
+              <ExamCard
+                key={exam.id}
+                exam={exam}
+                st={examStatsMap.get(exam.id)}
+                isAdmin={isAdmin}
+                onStartExam={onStartExam}
+                onCopyExamLink={onCopyExamLink}
+                onInspectExam={onInspectExam}
+                onEditExam={onEditExam}
+                onToggleHideExam={onToggleHideExam}
+                onDeleteCustom={onDeleteCustom}
+              />
+            ))}
         </section>
+        </>
       )}
 
       {/* Visual 150-Point Scoring Structure Guide */}
@@ -636,6 +803,71 @@ export function ExamsPage({
             </div>
             <div className="sg-pts">Câu 21–25 · Tối đa 30 điểm (20%)</div>
             <div className="sg-desc">Đúng 6đ · Chấp nhận cả dấu phẩy (,) và chấm (.)</div>
+          </div>
+        </div>
+        <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--bd)' }}>
+          <h3 className="m-0 mb-2 text-[14px] font-bold" style={{ color: 'var(--tx)' }}>
+            Huy hiệu thành tích ({achievements.filter((a) => a.unlocked).length}/{achievements.length})
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+            {achievements.map((b) => (
+              <div
+                key={b.id}
+                className="p-2.5 rounded-xl text-[12px]"
+                style={{
+                  background: b.unlocked ? 'var(--butter)' : 'var(--bg-2)',
+                  border: `1px solid ${b.unlocked ? 'var(--ltl-bd)' : 'var(--bd)'}`,
+                  opacity: b.unlocked ? 1 : 0.62,
+                }}
+              >
+                <div className="font-bold" style={{ color: 'var(--tx)' }}>
+                  {b.unlocked ? '★ ' : '○ '}
+                  {b.title}
+                </div>
+                <div className="text-[11px] mt-0.5" style={{ color: 'var(--mu)' }}>{b.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 grid grid-cols-1 md:grid-cols-2 gap-4" style={{ borderTop: '1px solid var(--bd)' }}>
+          <div className="p-3.5 rounded-xl" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+            <h3 className="m-0 mb-2 text-[14px] font-bold" style={{ color: 'var(--tx)' }}>
+              Thử quy đổi điểm V-SAT → Thang 10 (CTU 2026)
+            </h3>
+            <div className="flex items-center gap-3">
+              <input
+                type="range"
+                min={0}
+                max={150}
+                step={1.5}
+                value={simScore}
+                onChange={(e) => setSimScore(Number(e.target.value))}
+                className="flex-1"
+                aria-label="Thanh trượt điểm V-SAT thang 150"
+              />
+              <span className="text-[13.5px] font-extrabold whitespace-nowrap" style={{ color: 'var(--brand)' }}>
+                {simScore}/150 → {formatScore10Vi(convertVsatTo10(simScore))}/10
+              </span>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl space-y-1.5 text-[13px]" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)', color: 'var(--tx-2)' }}>
+            <h3 className="m-0 mb-1.5 text-[14px] font-bold" style={{ color: 'var(--tx)' }}>
+              Câu hỏi thường gặp (FAQ)
+            </h3>
+            <details>
+              <summary className="cursor-pointer font-semibold">Đề thi V-SAT Toán chấm điểm Phần I ra sao?</summary>
+              <p className="m-0 mt-1 text-[12.5px]">Mỗi câu Đúng/Sai tối đa 6 điểm: đúng 1 ý = 1đ, 2 ý = 2đ, 3 ý = 3đ, đúng trọn 4 ý = 6đ.</p>
+            </details>
+            <details>
+              <summary className="cursor-pointer font-semibold">Mất mạng hoặc lỡ tải lại trang có mất bài đang làm?</summary>
+              <p className="m-0 mt-1 text-[12.5px]">Không. Bài đang làm được tự động lưu liên tục vào trình duyệt và ứng dụng hỗ trợ PWA chạy ngoại tuyến.</p>
+            </details>
+            <details>
+              <summary className="cursor-pointer font-semibold">Câu Trả lời ngắn nhập dấu phẩy hay phân số được không?</summary>
+              <p className="m-0 mt-1 text-[12.5px]">Được. Bộ chấm tự động nhận cả dấu phẩy (1,5), dấu chấm (1.5) và phân số (3/2).</p>
+            </details>
           </div>
         </div>
       </section>

@@ -21,9 +21,14 @@ export interface MatchCol2Item {
 export interface BaseQuestion {
   number?: number;
   tag?: string;
+  topic?: string;
+  difficulty?: 'NB' | 'TH' | 'VD' | 'VDC';
+  hint?: string;
   context?: string;
   stem: string;
   image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   explanation?: string;
 }
 
@@ -56,14 +61,19 @@ export type VsatQuestion = TfQuestion | McqQuestion | MatchQuestion | ShortQuest
 export type VsatPartFilter = 'all' | 'tf' | 'mcq' | 'match' | 'short';
 export type SourceFilter = 'all' | 'builtin' | 'custom';
 export type StatusFilter = 'all' | 'unattempted' | 'attempted';
+export type ExamSortMode = 'default' | 'unattempted' | 'lowest' | 'newest';
 export type ReviewFilter = 'all' | 'incorrect' | 'correct';
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type FontScale = 'sm' | 'md' | 'lg' | 'xl';
+export type ConversionPresetId = 'ctu2026' | 'linear';
 export type AdminTab = 'overview' | 'exams' | 'attempts' | 'settings';
 export type ToastTone = 'info' | 'success' | 'warn' | 'error';
 
 export interface ToastMessage {
   text: string;
   tone: ToastTone;
+  undoLabel?: string;
+  onUndo?: () => void;
 }
 
 export interface RawVsatExam {
@@ -89,6 +99,7 @@ export interface VsatExam {
   lgPage?: number;
   hidden?: boolean;
   hasOverride?: boolean;
+  isVirtual?: boolean;
 }
 
 export interface ExamOverride {
@@ -112,13 +123,22 @@ export interface AppSettings {
   allowStudentJsonImport: boolean;
   allowStudentPdfLinks: boolean;
   theme: ThemeMode;
+  targetScore?: number;
+  examDateIso?: string;
 }
 
 export interface AdminAuthConfig {
   pinHash: string;
   salt: string;
+  algo?: 'sha256' | 'pbkdf2';
   isDefaultPin: boolean;
   updatedAt: string;
+}
+
+export interface StudyStreak {
+  current: number;
+  best: number;
+  lastDate: string; // YYYY-MM-DD
 }
 
 export type QuestionUserAnswer =
@@ -131,9 +151,16 @@ export type UserAnswers = Record<string, QuestionUserAnswer>;
 
 export interface ActiveExamState {
   examId: string;
+  virtualExam?: VsatExam;
   answers: UserAnswers;
   remainingSec: number;
   paused: boolean;
+  flagged?: string[];
+  eliminated?: Record<string, string[]>;
+  tabSwitches?: number;
+  practiceMode?: boolean;
+  untimed?: boolean;
+  startedAt?: number;
 }
 
 export interface AttemptRecord {
@@ -149,6 +176,8 @@ export interface AttemptRecord {
   submittedTs?: number;
   converted10?: number;
   joke?: string;
+  tabSwitches?: number;
+  note?: string;
   answers: UserAnswers;
 }
 
@@ -232,6 +261,7 @@ export interface PdfExportOptions {
   studentName: string;
   studentClass: string;
   scope: 'all' | 'incorrect';
+  mode?: 'graded' | 'blank' | 'solutions';
 }
 
 export interface BackupPayload {

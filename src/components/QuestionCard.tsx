@@ -1,5 +1,5 @@
-import { memo } from 'react';
-import { Check, Eye, X } from 'lucide-react';
+import { memo, useState } from 'react';
+import { AlertTriangle, Check, Eye, Flag, RotateCcw, StickyNote, Volume2, X, ZoomIn } from 'lucide-react';
 import { MathText } from './MathText';
 import type {
   MatchGradeDetail,
@@ -19,6 +19,15 @@ interface QuestionCardProps {
   prevContext?: string | null;
   revealAnswer?: boolean;
   showSolutionLines?: boolean;
+  hideExplanation?: boolean;
+  isFlagged?: boolean;
+  practiceMode?: boolean;
+  eliminatedKeys?: string[];
+  onToggleEliminate?: (qNum: string, key: string) => void;
+  onToggleFlag?: (qNum: string) => void;
+  onClearAnswer?: (qNum: string) => void;
+  onReportIssue?: (qNum: string) => void;
+  onOpenLightbox?: (src: string, alt: string) => void;
   onSetTf?: (qNum: string, subIndex: string, val: boolean) => void;
   onSetMcq?: (qNum: string, val: string) => void;
   onSetMatch?: (qNum: string, col1Id: string, val: string) => void;
@@ -33,11 +42,33 @@ export const QuestionCard = memo(function QuestionCard({
   prevContext,
   revealAnswer = false,
   showSolutionLines = false,
+  hideExplanation = false,
+  isFlagged = false,
+  practiceMode = false,
+  eliminatedKeys,
+  onToggleEliminate,
+  onToggleFlag,
+  onClearAnswer,
+  onReportIssue,
+  onOpenLightbox,
   onSetTf,
   onSetMcq,
   onSetMatch,
   onSetShort,
 }: QuestionCardProps) {
+  const [practicePeek, setPracticePeek] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [localNote, setLocalNote] = useState('');
+
+  const handleReadAloud = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const plain = `Câu ${num}. ${(q.stem || '').replace(/\$[^$]*\$/g, ' biểu thức toán học ')}`;
+    const utter = new SpeechSynthesisUtterance(plain);
+    utter.lang = 'vi-VN';
+    window.speechSynthesis.speak(utter);
+  };
+  const effectiveReveal = revealAnswer || (practiceMode && practicePeek);
   const num = Number(q.number || index + 1);
   const numStr = String(num);
   const isReview = Boolean(gradeDetail);
@@ -111,6 +142,8 @@ export const QuestionCard = memo(function QuestionCard({
         <div className="qhead-left">
           <span className="qprefix">Câu {num}:[LTL]</span>
           <span className="qscore-ltl">{scoreTag}</span>
+          {q.topic && <span className="chip chip-neutral !text-[10.5px] no-print">{q.topic}</span>}
+          {q.difficulty && <span className="chip chip-butter !text-[10.5px] no-print">{q.difficulty}</span>}
           {isReview && (
             <span className={chipCls}>
               {gradeDetail?.status === 'correct' && <Check size={12} aria-hidden="true" />}
@@ -120,13 +153,79 @@ export const QuestionCard = memo(function QuestionCard({
               {chipText}
             </span>
           )}
-          {revealAnswer && !isReview && (
+          {effectiveReveal && !isReview && (
             <span className="chip chip-warn">
               <Eye size={11} aria-hidden="true" /> Đáp án Admin
             </span>
           )}
         </div>
-        <span className={`chip ${typeChipClass}`}>{typeLabel}</span>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {!isReview && onToggleFlag && (
+            <button
+              type="button"
+              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${isFlagged ? 'btn-warn-soft' : 'btn-secondary'}`}
+              onClick={() => onToggleFlag(numStr)}
+              aria-pressed={isFlagged}
+              title={isFlagged ? 'Bỏ gắn cờ xem lại' : 'Gắn cờ xem lại (phím F)'}
+            >
+              <Flag size={12} aria-hidden="true" />
+              <span>{isFlagged ? 'Đã gắn cờ' : 'Gắn cờ'}</span>
+            </button>
+          )}
+          {!isReview && practiceMode && (
+            <button
+              type="button"
+              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${practicePeek ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setPracticePeek((v) => !v)}
+            >
+              <Eye size={12} aria-hidden="true" />
+              <span>{practicePeek ? 'Ẩn đáp án' : 'Kiểm tra câu này'}</span>
+            </button>
+          )}
+          {!isReview && onClearAnswer && userAnswer !== undefined && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+              onClick={() => onClearAnswer(numStr)}
+              title="Xóa lựa chọn của câu này"
+              aria-label={`Xóa lựa chọn câu ${num}`}
+            >
+              <RotateCcw size={12} aria-hidden="true" />
+            </button>
+          )}
+          {!isReview && (
+            <button
+              type="button"
+              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${showNote || localNote ? 'btn-warn-soft' : 'btn-secondary'}`}
+              onClick={() => setShowNote((v) => !v)}
+              title="Ghi chú nhanh nháp cho câu này"
+              aria-label={`Ghi chú câu ${num}`}
+            >
+              <StickyNote size={12} aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+            onClick={handleReadAloud}
+            title="Đọc đề bằng giọng nói"
+            aria-label={`Đọc đề câu ${num}`}
+          >
+            <Volume2 size={12} aria-hidden="true" />
+          </button>
+          {onReportIssue && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+              onClick={() => onReportIssue(numStr)}
+              title="Báo lỗi đề hoặc đáp án câu này"
+              aria-label={`Báo lỗi câu ${num}`}
+            >
+              <AlertTriangle size={12} aria-hidden="true" />
+            </button>
+          )}
+          <span className={`chip ${typeChipClass}`}>{typeLabel}</span>
+        </div>
       </div>
 
       {q.context &&
@@ -140,16 +239,40 @@ export const QuestionCard = memo(function QuestionCard({
         ))}
 
       <MathText text={q.stem || ''} as="div" className="qstem" />
+      {showNote && (
+        <div className="no-print my-2">
+          <input
+            type="text"
+            className="input !py-1.5 !text-[12.5px]"
+            placeholder="Ghi chú nhanh ý tưởng giải câu này..."
+            value={localNote}
+            onChange={(e) => setLocalNote(e.target.value)}
+          />
+        </div>
+      )}
 
       {q.image && (
         <div className="my-3 flex justify-center">
-          <img
-            src={q.image}
-            alt={`Hình minh họa Câu ${num}`}
-            className="max-w-full h-auto rounded-lg border"
-            style={{ borderColor: 'var(--bd)' }}
-            loading="lazy"
-          />
+          <button
+            type="button"
+            className="relative group bg-transparent border-0 p-0 cursor-zoom-in max-w-full"
+            onClick={() => onOpenLightbox?.(q.image!, `Hình minh họa Câu ${num}`)}
+            aria-label={`Phóng to hình minh họa Câu ${num}`}
+          >
+            <img
+              src={q.image}
+              alt={`Hình minh họa Câu ${num} (${typeLabel})`}
+              width={q.imageWidth}
+              height={q.imageHeight}
+              className="q-exam-img max-w-full h-auto rounded-lg border"
+              style={{ borderColor: 'var(--bd)' }}
+              loading="lazy"
+              decoding="async"
+            />
+            <span className="no-print absolute bottom-2 right-2 px-2 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 opacity-80 group-hover:opacity-100" style={{ background: 'rgba(0,0,0,0.65)', color: '#fff' }}>
+              <ZoomIn size={12} aria-hidden="true" /> Phóng to
+            </span>
+          </button>
         </div>
       )}
 
@@ -314,6 +437,8 @@ export const QuestionCard = memo(function QuestionCard({
             } else if (mcqCur === k) {
               cls += ' selected';
             }
+            const isElim = !isReview && Boolean(eliminatedKeys?.includes(k));
+            if (isElim) cls += ' is-eliminated';
             return (
               <button
                 key={k}
@@ -321,6 +446,13 @@ export const QuestionCard = memo(function QuestionCard({
                 className={cls}
                 disabled={isReview}
                 onClick={() => !isReview && onSetMcq?.(numStr, k)}
+                onContextMenu={(e) => {
+                  if (!isReview && onToggleEliminate) {
+                    e.preventDefault();
+                    onToggleEliminate(numStr, k);
+                  }
+                }}
+                title={!isReview ? 'Nhấp chuột phải để gạch loại phương án nhiễu' : undefined}
                 aria-pressed={!isReview ? mcqCur === k : undefined}
               >
                 <span className="mcq-key">{k}</span>
@@ -463,26 +595,48 @@ export const QuestionCard = memo(function QuestionCard({
             </div>
           </div>
         ) : (
-          <div className="short-box">
-            <span className="short-lbl">KẾT QUẢ:</span>
-            <input
-              type="text"
-              className="input"
-              placeholder="VD: -2,5 hoặc 18"
-              value={shortCur}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => onSetShort?.(numStr, e.target.value)}
-              aria-label={`Đáp án câu ${num}`}
-            />
-            <span className="text-[12.5px]" style={{ color: 'var(--mu)' }}>
-              Chấp nhận cả dấu phẩy (,) và dấu chấm (.)
-            </span>
+          <div className="short-box flex-col !items-stretch gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="short-lbl">KẾT QUẢ:</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                className="input flex-1 min-w-[160px]"
+                placeholder="VD: -2,5 hoặc 3/2 hoặc 18"
+                value={shortCur}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => onSetShort?.(numStr, e.target.value)}
+                aria-label={`Đáp án câu ${num}`}
+              />
+              <div className="flex items-center gap-1 no-print" aria-label="Phím ký tự toán nhanh">
+                {['-', ',', '.', '/'].map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    className="btn btn-secondary btn-sm !min-w-[34px] !min-h-[34px] !px-2 font-mono font-bold"
+                    onClick={() => onSetShort?.(numStr, `${shortCur}${sym}`)}
+                    aria-label={`Chèn ký tự ${sym}`}
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {shortCur.trim() !== '' && /[^0-9.,/+\-\s]/.test(shortCur) ? (
+              <span className="text-[12px] font-semibold" style={{ color: 'var(--warn)' }} role="alert">
+                Lưu ý: Đáp án V-SAT thường chỉ gồm số, dấu trừ (-), dấu phẩy/chấm hoặc phân số (/).
+              </span>
+            ) : (
+              <span className="text-[12px]" style={{ color: 'var(--mu)' }}>
+                Chấp nhận dấu phẩy (,), dấu chấm (.) và phân số (VD: 3/2 = 1,5).
+              </span>
+            )}
           </div>
         ))}
 
       {/* Admin live answer peek while inside ExamRoom */}
-      {revealAnswer && !isReview && (
+      {effectiveReveal && !isReview && (
         <div className="q-answer-peek">
           <strong>Đáp án chuẩn:</strong>{' '}
           {q.type === 'tf' &&
@@ -499,7 +653,7 @@ export const QuestionCard = memo(function QuestionCard({
       )}
 
       {/* Explanation shown in review mode or Admin answer peek */}
-      {(isReview || revealAnswer) && q.explanation && (() => {
+      {(isReview || effectiveReveal) && !hideExplanation && q.explanation && (() => {
         // Strip duplicated "[EMPIRE TEAM] ... <quick answer>" header if present
         let raw = q.explanation.trim();
         const hdrMatch = raw.match(/(?:^|\n)\s*(?:[ĐS]{4}|(?:Đúng|Sai)(?:\s+(?:Đúng|Sai)){3}|Chọn\s+[A-D]\b[^\n]*|Đáp\s*án\s*:[^\n]*)\s*(?:\n|$)/i);
@@ -585,7 +739,7 @@ export const QuestionCard = memo(function QuestionCard({
       {showSolutionLines && (
         <div className="print-only print-solution-lines" aria-hidden="true">
           <div className="print-sol-label">Lời giải:</div>
-          {Array.from({ length: 6 }).map((_, lineIdx) => (
+          {Array.from({ length: q.type === 'tf' || q.type === 'short' ? 8 : q.type === 'match' ? 6 : 5 }).map((_, lineIdx) => (
             <div key={lineIdx} className="print-sol-rule" />
           ))}
         </div>

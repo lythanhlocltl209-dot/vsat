@@ -1,4 +1,5 @@
 import type {
+  ConversionPresetId,
   GradeResult,
   GradeStatus,
   MatchSubResult,
@@ -10,11 +11,47 @@ import type {
   VsatQuestion,
 } from '../types/vsat';
 
+/**
+ * Normalize numeric/short-answer strings:
+ * supports Vietnamese decimal comma, negative zero, leading/trailing zeros,
+ * and simple fractions (e.g. "3/2" -> 1.5).
+ */
+export function parseNumericValue(v: unknown): number | null {
+  const s = String(v ?? '')
+    .trim()
+    .replace(/\s+/g, '')
+    .replace(/−/g, '-')
+    .replace(/,/g, '.');
+  if (!s) return null;
+
+  const frac = s.match(/^([+-]?\d+(?:\.\d+)?)\/([+-]?\d+(?:\.\d+)?)$/);
+  if (frac) {
+    const num = Number(frac[1]);
+    const den = Number(frac[2]);
+    if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+      const res = num / den;
+      return Object.is(res, -0) ? 0 : res;
+    }
+    return null;
+  }
+
+  const n = Number(s);
+  if (Number.isFinite(n)) {
+    return Object.is(n, -0) ? 0 : n;
+  }
+  return null;
+}
+
 export function normNum(v: unknown): string {
+  const parsed = parseNumericValue(v);
+  if (parsed !== null) {
+    return String(parsed);
+  }
   return String(v ?? '')
     .trim()
     .replace(/\s+/g, '')
-    .replace(',', '.')
+    .replace(/−/g, '-')
+    .replace(/,/g, '.')
     .toLowerCase();
 }
 
@@ -75,12 +112,51 @@ export function countAnswered(exam: VsatExam | null | undefined, ua: UserAnswers
   }, 0);
 }
 
+export interface IncompleteQuestionInfo {
+  num: string;
+  reason: string;
+}
+
+/**
+ * Returns questions that are either completely unanswered or partially filled
+ * (e.g. TF with 2/4 items or Match with 3/4 pairs).
+ */
+export function getIncompleteQuestions(
+  exam: VsatExam | null | undefined,
+  ua: UserAnswers
+): IncompleteQuestionInfo[] {
+  if (!exam?.questions) return [];
+  const out: IncompleteQuestionInfo[] = [];
+  exam.questions.forEach((q, idx) => {
+    const num = String(q.number || idx + 1);
+    const val = ua[num];
+    if (q.type === 'tf') {
+      const total = q.items?.length || 4;
+      const obj = val && typeof val === 'object' ? (val as Record<string, boolean>) : {};
+      const filled = Object.values(obj).filter((v) => v === true || v === false).length;
+      if (filled < total) {
+        out.push({ num, reason: filled === 0 ? 'Chưa làm' : `Mới chọn ${filled}/${total} ý` });
+      }
+    } else if (q.type === 'match') {
+      const total = q.col1?.length || 4;
+      const obj = val && typeof val === 'object' ? (val as Record<string, string>) : {};
+      const filled = Object.values(obj).filter((v) => Boolean(String(v || '').trim())).length;
+      if (filled < total) {
+        out.push({ num, reason: filled === 0 ? 'Chưa làm' : `Mới ghép ${filled}/${total} cặp` });
+      }
+    } else if (!isQuestionAnswered(q, val)) {
+      out.push({ num, reason: 'Chưa làm' });
+    }
+  });
+  return out;
+}
+
 /**
  * Official V-SAT 2027 150-point auto-grader:
  * - Part I (tf, Q1-9): 1/4 = 1pt, 2/4 = 2pts, 3/4 = 3pts, 4/4 = 6pts
  * - Part II (mcq, Q10-15): correct = 6pts
  * - Part III (match, Q16-20): each correct pair = 1.5pts
- * - Part IV (short, Q21-25): correct = 6pts (accepts both ',' and '.' decimal separators)
+ * - Part IV (short, Q21-25): correct = 6pts (accepts ',', '.', fractions, -0)
  */
 export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult {
   let totalPts = 0;
@@ -109,8 +185,9 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       let rightSubs = 0;
       let answeredAny = false;
       const subRes: TfSubResult[] = [];
+      const items = q.items || [];
 
-      (q.items || []).forEach((it, si) => {
+      items.forEach((it, si) => {
         const rawVal = tfUa ? tfUa[String(si)] : undefined;
         const uv = rawVal === true || rawVal === false ? rawVal : null;
         if (uv !== null) answeredAny = true;
@@ -125,9 +202,14 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
         });
       });
 
-      earned = [0, 1, 2, 3, 6][Math.min(4, rightSubs)];
+      const totalSubs = items.length || 4;
+      if (totalSubs === 4) {
+        earned = [0, 1, 2, 3, 6][Math.min(4, rightSubs)];
+      } else {
+        earned = Number(((rightSubs / totalSubs) * maxPts).toFixed(2));
+      }
       p1Pts += earned;
-      if (rightSubs === (q.items?.length || 4)) {
+      if (rightSubs === totalSubs) {
         status = 'correct';
         fullCorrectQs++;
       } else if (answeredAny) {
@@ -155,8 +237,9 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       let rightSubs = 0;
       let answeredAny = false;
       const subRes: Record<string, MatchSubResult> = {};
+      const col1 = q.col1 || [];
 
-      (q.col1 || []).forEach((c) => {
+      col1.forEach((c) => {
         const id = String(c.id);
         const uv = matchUa && matchUa[id] ? String(matchUa[id]).trim().toUpperCase() : '';
         if (uv) answeredAny = true;
@@ -166,9 +249,10 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
         subRes[id] = { user: uv, correct: corr, ok };
       });
 
-      earned = rightSubs * 1.5;
+      const pairPts = col1.length > 0 ? maxPts / col1.length : 1.5;
+      earned = Number((rightSubs * pairPts).toFixed(2));
       p3Pts += earned;
-      if (q.col1 && rightSubs === q.col1.length) {
+      if (col1.length > 0 && rightSubs === col1.length) {
         status = 'correct';
         fullCorrectQs++;
       } else if (answeredAny) {
@@ -182,15 +266,11 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
       if (!uv) {
         status = 'blank';
       } else {
-        const nU = normNum(uv);
-        const nC = normNum(corr);
+        const numU = parseNumericValue(uv);
+        const numC = parseNumericValue(corr);
         const eq =
-          nU === nC ||
-          (nU !== '' &&
-            nC !== '' &&
-            !Number.isNaN(Number(nU)) &&
-            !Number.isNaN(Number(nC)) &&
-            Math.abs(Number(nU) - Number(nC)) < 1e-6);
+          normNum(uv) === normNum(corr) ||
+          (numU !== null && numC !== null && Math.abs(numU - numC) < 1e-5);
         if (eq) {
           earned = 6;
           status = 'correct';
@@ -222,6 +302,58 @@ export function gradeVsat(exam: VsatExam, userAnswers: UserAnswers): GradeResult
   };
 }
 
+export interface GradeAnalytics {
+  tfNearMissCount: number; // TF questions with 3/4 correct (lost 3pts each!)
+  tfNearMissLostPts: number;
+  tfRightSubs: number;
+  tfTotalSubs: number;
+  blankCount: number;
+  wrongCount: number;
+  partialCount: number;
+  maxCorrectStreak: number;
+}
+
+export function getGradeAnalytics(graded: GradeResult): GradeAnalytics {
+  let tfNearMissCount = 0;
+  let tfRightSubs = 0;
+  let tfTotalSubs = 0;
+  let blankCount = 0;
+  let wrongCount = 0;
+  let partialCount = 0;
+  let maxCorrectStreak = 0;
+  let curStreak = 0;
+
+  for (const d of graded.details) {
+    if (d.status === 'correct') {
+      curStreak++;
+      if (curStreak > maxCorrectStreak) maxCorrectStreak = curStreak;
+    } else {
+      curStreak = 0;
+      if (d.status === 'blank') blankCount++;
+      else if (d.status === 'wrong') wrongCount++;
+      else if (d.status === 'partial') partialCount++;
+    }
+    if (d.type === 'tf') {
+      tfRightSubs += d.rightSubs;
+      tfTotalSubs += d.subRes.length;
+      if (d.subRes.length === 4 && d.rightSubs === 3) {
+        tfNearMissCount++;
+      }
+    }
+  }
+
+  return {
+    tfNearMissCount,
+    tfNearMissLostPts: tfNearMissCount * 3,
+    tfRightSubs,
+    tfTotalSubs,
+    blankCount,
+    wrongCount,
+    partialCount,
+    maxCorrectStreak,
+  };
+}
+
 // CTU 2026 Math percentile conversion table: [a, b, c, d] for a < x <= b
 const VSAT_TO_10_TABLE: ReadonlyArray<[number, number, number, number]> = [
   [144, 150, 9.5, 10],
@@ -240,12 +372,28 @@ const VSAT_TO_10_TABLE: ReadonlyArray<[number, number, number, number]> = [
   [0, 61, 0, 5],
 ];
 
-/**
- * Convert V-SAT Math score (0..150) to THPT 10-point scale (0..10)
- * via piecewise linear interpolation (CTU 2026 percentiles).
- */
-export function convertVsatTo10(rawScore: number): number {
+export const VSAT_CONVERSION_PRESETS: Record<
+  ConversionPresetId,
+  { label: string; note: string }
+> = {
+  ctu2026: {
+    label: 'Bách phân vị ĐH Cần Thơ (CTU 2026)',
+    note: 'Nội suy tuyến tính theo bảng bách phân vị môn Toán V-SAT của ĐH Cần Thơ.',
+  },
+  linear: {
+    label: 'Tuyến tính trực tiếp (điểm / 15)',
+    note: 'Quy đổi tuyến tính đơn giản: thang 150 chia 15 sang thang 10.',
+  },
+};
+
+export function convertVsatTo10(
+  rawScore: number,
+  preset: ConversionPresetId = 'ctu2026'
+): number {
   const x = Math.min(150, Math.max(0, Number.isFinite(rawScore) ? rawScore : 0));
+  if (preset === 'linear') {
+    return Number(((x / 150) * 10).toFixed(2));
+  }
   if (x === 0) return 0;
   if (x === 150) return 10;
   const band = VSAT_TO_10_TABLE.find(([a, b]) => x > a && x <= b);
@@ -264,4 +412,3 @@ export function getJokeBucketKey(y: number): string {
   const idx = Math.min(49, Math.max(0, Math.floor((y + 1e-9) / 0.2)));
   return `${(idx * 0.2).toFixed(1)}-${((idx + 1) * 0.2).toFixed(1)}`;
 }
-

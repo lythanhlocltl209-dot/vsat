@@ -6,6 +6,10 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#003D8E" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#081224" media="(prefers-color-scheme: dark)" />
+    <meta name="author" content="Lý Vân Phong – LTL" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="canonical" href="https://vsat-ltl.vercel.app/" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23003D8E'/%3E%3Crect x='2' y='2' width='32' height='32' rx='8' fill='none' stroke='%23A0E9F8' stroke-width='1.5' stroke-opacity='0.45'/%3E%3Cpath d='M11.5 9.5c4.3 4 4.3 13 0 17M24.5 9.5c-4.3 4-4.3 13 0 17M9.5 18h17' fill='none' stroke='%23FFFFFF' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E" />
     <script>
       try {
@@ -13,19 +17,80 @@
         if (savedScheme === 'light' || savedScheme === 'dark') {
           document.querySelector('meta[name="color-scheme"]').content = savedScheme;
         }
+        var savedScale = localStorage.getItem('ltl_vsat_font_scale_v1');
+        if (savedScale === 'sm' || savedScale === 'md' || savedScale === 'lg' || savedScale === 'xl') {
+          document.documentElement.dataset.fontScale = savedScale;
+        }
       } catch (e) {}
     </script>
     <title>V-SAT 2027 Toán · Luyện Đề Trực Tuyến — Lý Vân Phong – LTL</title>
-    <meta name="description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) — chuẩn hình thái cá nhân Lý Vân Phong – LTL kết hợp phong cách Astryx Butter ấm áp, hiển thị KaTeX sắc nét và xuất phiếu PDF A4 có dòng kẻ tự giải." />
+    <meta name="description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) — 30 đề chuẩn cấu trúc, chấm điểm tự động, quy đổi điểm CTU, hiển thị KaTeX sắc nét, hỗ trợ làm bài ngoại tuyến và xuất phiếu PDF A4 chuẩn LTL." />
     <meta property="og:title" content="V-SAT 2027 Toán · Lý Vân Phong – LTL" />
-    <meta property="og:description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 10 đề chuẩn cấu trúc, thống kê tiến độ, hiển thị KaTeX và xuất PDF chuẩn LTL." />
+    <meta property="og:description" content="Phòng luyện đề trực tuyến V-SAT 2027 môn Toán (thang điểm 150) với 30 đề chuẩn cấu trúc, thống kê tiến độ, hiển thị KaTeX và xuất PDF chuẩn LTL." />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:site_name" content="V-SAT 2027 Toán · LTL" />
+    <meta property="og:image" content="/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="/og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:opsz,wght,SOFT,WONK@9..144,600..800,70,0..1&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "V-SAT 2027 Toán · Lý Vân Phong – LTL",
+            "inLanguage": "vi",
+            "description": "Phòng luyện đề trực tuyến V-SAT 2027 môn Toán thang điểm 150 gồm 30 đề chuẩn cấu trúc và chấm điểm tự động."
+          },
+          {
+            "@type": "Course",
+            "name": "Luyện đề thi đánh giá đầu vào Đại học V-SAT 2027 môn Toán",
+            "description": "Ngân hàng 30 đề luyện thi V-SAT Toán (750 câu hỏi) đủ 4 dạng: Đúng/Sai, Trắc nghiệm 4 chọn 1, Ghép cột và Trả lời ngắn.",
+            "provider": {
+              "@type": "Person",
+              "name": "Lý Vân Phong – LTL"
+            },
+            "inLanguage": "vi"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Cấu trúc đề thi V-SAT môn Toán gồm những phần nào?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Đề V-SAT Toán gồm 25 câu trong 90 phút (tối đa 150 điểm): Phần I (Câu 1–9) Đúng/Sai, Phần II (Câu 10–15) Trắc nghiệm 4 chọn 1, Phần III (Câu 16–20) Ghép cột, và Phần IV (Câu 21–25) Trả lời ngắn."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Cách tính điểm Phần I Đúng/Sai trong V-SAT Toán ra sao?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Mỗi câu Đúng/Sai tối đa 6 điểm: đúng 1 ý được 1 điểm, đúng 2 ý được 2 điểm, đúng 3 ý được 3 điểm và đúng cả 4 ý được trọn 6 điểm."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Có thể làm đề khi mất kết nối mạng không?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Có. Ứng dụng hỗ trợ cài đặt PWA và lưu nháp tự động vào trình duyệt nên vẫn làm bài và chấm điểm được khi ngoại tuyến."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
+    <a class="skip-link no-print" href="#main-content">Bỏ qua đến nội dung chính</a>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
