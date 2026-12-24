@@ -45,6 +45,7 @@ import {
   STORAGE_SETTINGS,
   validateBackupPayload,
 } from './utils/storage';
+import { SpringAutumnCicadaOverlay } from './components/SpringAutumnCicadaOverlay';
 import type {
   ActiveExamState,
   AppSettings,
@@ -148,6 +149,7 @@ export default function App() {
   const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [breakthrough, setBreakthrough] = useState<{ rank: RankInfo; earned: number } | null>(null);
+  const [cicadaExamId, setCicadaExamId] = useState<string | null>(null);
 
   // Shared Admin modals
   const [inspectExam, setInspectExam] = useState<VsatExam | null>(null);
@@ -456,7 +458,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [isInExamRoom, isPaused]);
 
-  const handleStartExam = useCallback(
+  const launchExamFresh = useCallback(
     (examId: string) => {
       const exam = allExams.find((e) => e.id === examId);
       if (!exam) return;
@@ -464,7 +466,7 @@ export default function App() {
         showToast('Đề thi này hiện đang tạm ẩn bởi quản trị viên.', 'warn');
         return;
       }
-      setActiveExam({
+      const freshState: ActiveExamState = {
         examId: exam.id,
         answers: {},
         remainingSec: exam.durationMinutes * 60,
@@ -473,11 +475,40 @@ export default function App() {
         tabSwitches: 0,
         practiceMode: false,
         startedAt: Date.now(),
-      });
+      };
+      saveActiveExam(freshState);
+      setActiveExam(freshState);
+      setZenMode(false);
       navigate(`/exam/${exam.id}`);
+      window.scrollTo({ top: 0 });
     },
     [allExams, isAdmin, navigate, showToast]
   );
+
+  const handleStartExam = useCallback(
+    (examId: string, retry = false) => {
+      const exam = allExams.find((e) => e.id === examId);
+      if (!exam) return;
+      if (exam.hidden && !isAdmin) {
+        showToast('Đề thi này hiện đang tạm ẩn bởi quản trị viên.', 'warn');
+        return;
+      }
+      if (retry) {
+        setCicadaExamId(exam.id);
+        return;
+      }
+      launchExamFresh(exam.id);
+    },
+    [allExams, isAdmin, launchExamFresh, showToast]
+  );
+
+  const handleCicadaComplete = useCallback(() => {
+    const targetId = cicadaExamId;
+    setCicadaExamId(null);
+    if (targetId) {
+      launchExamFresh(targetId);
+    }
+  }, [cicadaExamId, launchExamFresh]);
 
   // Auto-open shared exam link (?exam=vsat-01)
   useEffect(() => {
@@ -1255,6 +1286,12 @@ export default function App() {
           </div>
         )}
       </ModalDialog>
+
+      <SpringAutumnCicadaOverlay
+        open={Boolean(cicadaExamId)}
+        durationMs={2600}
+        onComplete={handleCicadaComplete}
+      />
 
       {toast && (
         <div

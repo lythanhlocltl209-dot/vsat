@@ -47,7 +47,7 @@ interface ResultPageProps {
   attemptTuVi?: AttemptTuViBreakdown;
   settings: AppSettings;
   isAdmin: boolean;
-  onStartExam: (examId: string) => void;
+  onStartExam: (examId: string, retry?: boolean) => void;
   onRetryWrong: (attempt: AttemptRecord) => void;
   onNavigate: (route: string) => void;
   onUpdateAttemptNote: (attemptId: string, note: string) => void;
@@ -537,7 +537,7 @@ export function ResultPage({
           >
             Hạ Chiến Thư
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => onStartExam(exam.id)}>
+          <button type="button" className="btn btn-primary" onClick={() => onStartExam(exam.id, true)}>
             <RotateCcw size={15} aria-hidden="true" /> Tái Độ Kiếp
           </button>
           {incorrectCount > 0 && (

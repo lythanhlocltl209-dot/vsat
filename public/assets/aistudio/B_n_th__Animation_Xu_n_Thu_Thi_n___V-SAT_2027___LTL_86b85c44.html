@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản thử Animation Xuân Thu Thiền — V-SAT 2027 · LTL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ltl-blue: #003D8E;
+      --ltl-cyan: #A0E9F8;
+      --ltl-cyan-deep: #90DDF2;
+      --bg-page: #081224;
+      --bg-card: #0f1e3a;
+      --bg-card-soft: #132547;
+      --border-card: rgba(160, 233, 248, 0.2);
+      --text-main: #f3f7ff;
+      --text-muted: #9eb3d6;
+      --accent-gold: #e7c16a;
+      --accent-amber: #facc15;
+      --dur: 1.35s;
+    }
+
+    body.light-mode {
+      --bg-page: #FFFBF2;
+      --bg-card: #ffffff;
+      --bg-card-soft: #f3f8ff;
+      --border-card: rgba(0, 61, 142, 0.16);
+      --text-main: #0f203d;
+      --text-muted: #526789;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(8, 18, 36, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    body.light-mode header {
+      background: rgba(255, 251, 242, 0.9);
+    }
+
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--ltl-blue), #125cc0);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(160, 233, 248, 0.45);
+      box-shadow: 0 4px 14px rgba(0, 61, 142, 0.35);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .chip-btn:hover {
+      border-color: var(--ltl-cyan);
+      transform: translateY(-1px);
+    }
+    .chip-btn.active {
+      background: var(--ltl-blue);
+      color: #fff;
+      border-color: var(--ltl-cyan);
+    }
+
+    /* Main mock exam container */
+    main {
+      max-width: 920px;
+      width: 100%;
+      margin: 24px auto 40px;
+      padding: 0 20px;
+      flex: 1;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .stat-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ltl-cyan);
+    }
+    body.light-mode .stat-value { color: var(--ltl-blue); }
+
+    .retry-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: linear-gradient(135deg, #003D8E 0%, #0d5bb8 55%, #1974c7 100%);
+      color: #fff;
+      border: 1px solid rgba(231, 193, 106, 0.7);
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 61, 142, 0.38), inset 0 0 0 1px rgba(160, 233, 248, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .retry-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+      box-shadow: 0 8px 24px rgba(231, 193, 106, 0.28), 0 4px 16px rgba(0, 61, 142, 0.45);
+    }
+    .retry-btn:active { transform: scale(0.98); }
+
+    .exam-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .exam-card.flash-enter {
+      animation: roomReveal 0.45s ease-out;
+    }
+    @keyframes roomReveal {
+      0% { opacity: 0.25; transform: scale(0.985); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .question-tag {
+      display: inline-block;
+      font-family: 'Noto Serif', Georgia, serif;
+      font-weight: 700;
+      color: var(--ltl-cyan);
+      margin-right: 8px;
+    }
+    body.light-mode .question-tag { color: var(--ltl-blue); }
+
+    .question-text {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: 17px;
+      line-height: 1.65;
+      margin-bottom: 18px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .option-btn:hover { border-color: var(--ltl-cyan); }
+    .option-btn.selected {
+      border-color: var(--ltl-cyan);
+      background: rgba(0, 61, 142, 0.38);
+    }
+    body.light-mode .option-btn.selected {
+      border-color: var(--ltl-blue);
+      background: rgba(160, 233, 248, 0.35);
+    }
+    .opt-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(160, 233, 248, 0.15);
+      color: var(--ltl-cyan);
+      font-weight: 700;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    body.light-mode .opt-letter {
+      background: rgba(0, 61, 142, 0.12);
+      color: var(--ltl-blue);
+    }
+
+    .toast {
+      margin-top: 16px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(231, 193, 106, 0.45);
+      background: rgba(231, 193, 106, 0.1);
+      color: var(--accent-gold);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    body.light-mode .toast {
+      color: #8a6209;
+      background: rgba(231, 193, 106, 0.18);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================
+       XUÂN THU THIỀN OVERLAY ANIMATION (SVG + CSS thuần)
+       ========================================================= */
+    .cicada-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 48%, #0e1a2b 0%, #050911 58%, #020408 100%);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .cicada-overlay.playing {
+      display: flex;
+      animation: overlayLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes overlayLife {
+      0%   { opacity: 0; }
+      10%  { opacity: 1; }
+      82%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Quang Âm Trường Hà horizontal ripples */
+    .river-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .river-svg {
+      position: absolute;
+      inset: 0;
+      width: 140%;
+      height: 100%;
+      left: -20%;
+      opacity: 0.72;
+    }
+
+    .cicada-overlay.playing .river-track-1 {
+      animation: riverFlowReverse var(--dur) cubic-bezier(0.55, 0.05, 0.35, 1) forwards;
+    }
+    .cicada-overlay.playing .river-track-2 {
+      animation: riverFlowReverseFast var(--dur) cubic-bezier(0.6, 0.04, 0.25, 1) forwards;
+    }
+
+    @keyframes riverFlowReverse {
+      0%   { transform: translateX(6%); opacity: 0.15; }
+      38%  { transform: translateX(-2%); opacity: 0.65; }
+      72%  { transform: translateX(-18%); opacity: 0.95; }
+      100% { transform: translateX(-28%); opacity: 0; }
+    }
+    @keyframes riverFlowReverseFast {
+      0%   { transform: translateX(10%); opacity: 0.1; }
+      38%  { transform: translateX(0%); opacity: 0.5; }
+      72%  { transform: translateX(-24%); opacity: 0.9; }
+      100% { transform: translateX(-36%); opacity: 0; }
+    }
+
+    /* Vertical calligraphy 春秋蝉 */
+    .calligraphy {
+      position: absolute;
+      top: 9%;
+      right: max(7%, 24px);
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: 'Noto Serif', 'Songti SC', 'SimSun', serif;
+      font-size: clamp(26px, 4.5vw, 44px);
+      letter-spacing: 0.22em;
+      color: #d9b56c;
+      text-shadow: 0 0 18px rgba(231, 193, 106, 0.55), 0 0 36px rgba(190, 125, 45, 0.3);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cicada-overlay.playing .calligraphy {
+      animation: calligraphyFade var(--dur) ease-in-out forwards;
+    }
+    @keyframes calligraphyFade {
+      0%   { opacity: 0; transform: translateY(-10px); }
+      18%  { opacity: 0.92; transform: translateY(0); }
+      72%  { opacity: 0.95; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(8px); }
+    }
+
+    /* Shockwave & central light burst */
+    .burst-core {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 248, 200, 0.98) 0%, rgba(250, 204, 21, 0.85) 35%, rgba(160, 233, 248, 0.55) 68%, rgba(0, 61, 142, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cicada-overlay.playing .burst-core {
+      animation: burstCoreAnim var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes burstCoreAnim {
+      0%, 42% { opacity: 0; transform: scale(0.3); }
+      56%     { opacity: 0.95; transform: scale(14); }
+      76%     { opacity: 0.5; transform: scale(34); }
+      100%    { opacity: 0; transform: scale(55); }
+    }
+
+    .shockwave-ring {
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 2px solid rgba(250, 204, 21, 0.9);
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.6), inset 0 0 22px rgba(160, 233, 248, 0.5);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .shockwave-ring.ring-2 {
+      border-color: rgba(160, 233, 248, 0.85);
+      border-width: 1.5px;
+    }
+    .cicada-overlay.playing .shockwave-ring.ring-1 {
+      animation: shockwave1 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .cicada-overlay.playing .shockwave-ring.ring-2 {
+      animation: shockwave2 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes shockwave1 {
+      0%, 44% { opacity: 0; transform: scale(0.35); }
+      52%     { opacity: 0.95; }
+      85%     { opacity: 0; transform: scale(9.5); }
+      100%    { opacity: 0; transform: scale(11); }
+    }
+    @keyframes shockwave2 {
+      0%, 49% { opacity: 0; transform: scale(0.3); }
+      58%     { opacity: 0.85; }
+      92%     { opacity: 0; transform: scale(12); }
+      100%    { opacity: 0; transform: scale(14); }
+    }
+
+    /* Full screen soft flash at peak */
+    .screen-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 250, 224, 0.82) 0%, rgba(160, 233, 248, 0.38) 45%, rgba(8, 18, 36, 0) 85%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cicada-overlay.playing .screen-flash {
+      animation: flashPeak var(--dur) ease-out forwards;
+    }
+    @keyframes flashPeak {
+      0%, 46% { opacity: 0; }
+      58%     { opacity: 0.88; }
+      82%     { opacity: 0.14; }
+      100%    { opacity: 0; }
+    }
+
+    /* Center stage: Cicada SVG + caption */
+    .cicada-stage {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      pointer-events: none;
+    }
+
+    .cicada-svg {
+      width: clamp(190px, 34vw, 270px);
+      height: auto;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(231, 193, 106, 0.25));
+    }
+
+    .cicada-overlay.playing .cicada-svg {
+      animation: cicadaMotion var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes cicadaMotion {
+      0%   { opacity: 0; transform: scale(0.86) translateY(10px); }
+      18%  { opacity: 1; transform: scale(1) translateY(0); }
+      44%  { opacity: 1; transform: scale(1.03) translateY(0); filter: drop-shadow(0 0 26px rgba(250, 204, 21, 0.55)); }
+      56%  { opacity: 1; transform: scale(1.16) translateY(-4px); filter: drop-shadow(0 0 42px rgba(250, 204, 21, 0.95)); }
+      82%  { opacity: 0.9; transform: scale(1.24) translateY(-10px); }
+      100% { opacity: 0; transform: scale(1.38) translateY(-16px); }
+    }
+
+    /* Eye ignition */
+    .cicada-eye {
+      filter: drop-shadow(0 0 8px #facc15) drop-shadow(0 0 16px #fde047);
+    }
+    .cicada-overlay.playing .cicada-eye {
+      animation: eyeGlow var(--dur) ease-in-out forwards;
+    }
+    @keyframes eyeGlow {
+      0%   { opacity: 0; }
+      14%  { opacity: 1; }
+      52%  { opacity: 1; filter: drop-shadow(0 0 14px #fff3a1) drop-shadow(0 0 28px #facc15); }
+      100% { opacity: 0.7; }
+    }
+
+    /* Wing subtle vibration before burst */
+    .wing-left { transform-origin: 120px 104px; }
+    .wing-right { transform-origin: 120px 104px; }
+    .cicada-overlay.playing .wing-left {
+      animation: wingBuzzLeft var(--dur) ease-in-out forwards;
+    }
+    .cicada-overlay.playing .wing-right {
+      animation: wingBuzzRight var(--dur) ease-in-out forwards;
+    }
+    @keyframes wingBuzzLeft {
+      0%, 22% { transform: rotate(0deg); }
+      30%     { transform: rotate(2.5deg); }
+      36%     { transform: rotate(-1.2deg); }
+      42%     { transform: rotate(3.2deg); }
+      52%     { transform: rotate(10deg); }
+      100%    { transform: rotate(14deg); }
+    }
+    @keyframes wingBuzzRight {
+      0%, 22% { transform: rotate(0deg); }
+      30%     { transform: rotate(-2.5deg); }
+      36%     { transform: rotate(1.2deg); }
+      42%     { transform: rotate(-3.2deg); }
+      52%     { transform: rotate(-10deg); }
+      100%    { transform: rotate(-14deg); }
+    }
+
+    /* Caption */
+    .cicada-caption {
+      text-align: center;
+      opacity: 0;
+    }
+    .cicada-overlay.playing .cicada-caption {
+      animation: captionLife var(--dur) ease-out forwards;
+    }
+    @keyframes captionLife {
+      0%, 24% { opacity: 0; transform: translateY(8px); }
+      44%     { opacity: 1; transform: translateY(0); }
+      78%     { opacity: 1; transform: translateY(0); }
+      100%    { opacity: 0; transform: translateY(-6px); }
+    }
+    .caption-main {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(16px, 2.8vw, 22px);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #f6e7c1;
+      text-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+    }
+    .caption-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(160, 233, 248, 0.85);
+    }
+
+    .skip-hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.48);
+      letter-spacing: 0.04em;
+      z-index: 4;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cicada-overlay.playing,
+      .cicada-overlay.playing * {
+        animation-duration: 0.25s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge serif">LTL</div>
+        <div>
+          <div class="brand-title serif">Lý Vân Phong – LTL · V-SAT 2027</div>
+          <div class="brand-sub">Bản xem trước hiệu ứng Xuân Thu Thiền khi làm lại đề</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="speedNormal" class="chip-btn active" type="button">Chuẩn (1.35s)</button>
+        <button id="speedSlow" class="chip-btn" type="button">Chậm (2.6s để soi nét)</button>
+        <button id="themeToggle" class="chip-btn" type="button">Nền sáng / tối</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="status-bar">
+      <div class="stat-group">
+        <div class="stat-item">
+          <span class="stat-label">Lần trùng sinh</span>
+          <span id="attemptCount" class="stat-value">Lần 1</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Quang Âm còn lại</span>
+          <span id="timerDisplay" class="stat-value">89:42</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Trạng thái</span>
+          <span id="statusText" class="stat-value">Đang làm bài</span>
+        </div>
+      </div>
+
+      <button id="retryExamBtn" class="retry-btn" type="button">
+        <span>Làm lại đề · Thúc giục Xuân Thu Thiền</span>
+      </button>
+    </div>
+
+    <section id="examCard" class="exam-card" aria-label="Câu hỏi mẫu V-SAT">
+      <p class="question-text">
+        <span class="question-tag">Câu 1:[LTL]</span>
+        Cho hàm số <i>y</i> = <i>f</i>(<i>x</i>) có đạo hàm <i>f'</i>(<i>x</i>) = (<i>x</i> &minus; 1)(<i>x</i> + 2)<sup>2</sup> với mọi <i>x</i> &isin; &#8477;. Số điểm cực trị của hàm số đã cho là:
+      </p>
+
+      <div class="options-grid" id="optionsGrid">
+        <button class="option-btn" type="button" data-opt="A"><span class="opt-letter">A</span><span>1 điểm cực trị</span></button>
+        <button class="option-btn" type="button" data-opt="B"><span class="opt-letter">B</span><span>2 điểm cực trị</span></button>
+        <button class="option-btn" type="button" data-opt="C"><span class="opt-letter">C</span><span>3 điểm cực trị</span></button>
+        <button class="option-btn" type="button" data-opt="D"><span class="opt-letter">D</span><span>0 điểm cực trị</span></button>
+      </div>
+
+      <div id="toastBox" class="toast" role="status" aria-live="polite">
+        <span id="toastMsg">Đã nghịch chuyển Quang Âm — đề thi được làm mới hoàn toàn.</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- OVERLAY: XUÂN THU THIỀN -->
+  <div id="cicadaOverlay" class="cicada-overlay" role="dialog" aria-modal="true" aria-label="Hiệu ứng Xuân Thu Thiền">
+    <!-- Dòng sông Quang Âm Trường Hà -->
+    <div class="river-layer">
+      <svg class="river-svg" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#a0e9f8" stop-opacity="0" />
+            <stop offset="35%" stop-color="#d7cbb4" stop-opacity="0.38" />
+            <stop offset="65%" stop-color="#f6e7c1" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#a0e9f8" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+            <stop offset="50%" stop-color="#a0e9f8" stop-opacity="0.35" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <g class="river-track-1" fill="none" stroke="url(#waveGrad1)" stroke-linecap="round">
+          <path d="M-120 110 Q 180 86, 480 112 T 1080 105 T 1400 118" stroke-width="1.4" />
+          <path d="M-80 190 Q 240 212, 560 185 T 1180 198 T 1440 182" stroke-width="2" />
+          <path d="M-150 285 Q 200 260, 540 292 T 1120 278 T 1460 290" stroke-width="1.3" />
+          <path d="M-90 420 Q 220 446, 590 416 T 1160 434 T 1450 412" stroke-width="2.1" />
+          <path d="M-140 520 Q 190 495, 510 526 T 1100 512 T 1440 530" stroke-width="1.5" />
+          <path d="M-100 610 Q 260 632, 620 604 T 1200 618 T 1460 605" stroke-width="1.2" />
+        </g>
+        <g class="river-track-2" fill="none" stroke="url(#waveGrad2)" stroke-linecap="round">
+          <path d="M-60 150 Q 260 132, 580 154 T 1220 144" stroke-width="1" />
+          <path d="M-110 350 Q 230 374, 590 344 T 1240 358" stroke-width="1.8" />
+          <path d="M-70 472 Q 250 452, 610 476 T 1260 466" stroke-width="1.1" />
+          <path d="M-130 568 Q 210 586, 570 562 T 1220 574" stroke-width="1" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Chữ thư pháp dọc 春秋蝉 -->
+    <div class="calligraphy" aria-hidden="true">春秋蝉</div>
+
+    <!-- Sóng bùng phát -->
+    <div class="burst-core" aria-hidden="true"></div>
+    <div class="shockwave-ring ring-1" aria-hidden="true"></div>
+    <div class="shockwave-ring ring-2" aria-hidden="true"></div>
+    <div class="screen-flash" aria-hidden="true"></div>
+
+    <!-- Hình tượng Xuân Thu Thiền bám sát video -->
+    <div class="cicada-stage">
+      <svg class="cicada-svg" viewBox="0 0 240 330" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="bodyWood" x1="120" y1="45" x2="120" y2="235" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#8c6d3b" stop-opacity="0.72" />
+            <stop offset="48%" stop-color="#5d4827" stop-opacity="0.62" />
+            <stop offset="100%" stop-color="#3a2e1a" stop-opacity="0.52" />
+          </linearGradient>
+          <linearGradient id="wingGlass" x1="120" y1="90" x2="120" y2="312" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f7f2e4" stop-opacity="0.22" />
+            <stop offset="55%" stop-color="#c9d9e6" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#a0e9f8" stop-opacity="0.06" />
+          </linearGradient>
+          <radialGradient id="eyeAmber" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fffde7" />
+            <stop offset="45%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#eab308" />
+          </radialGradient>
+        </defs>
+
+        <!-- Râu & chân mảnh đối xứng -->
+        <g stroke="#d8ceb8" stroke-width="1.15" stroke-linecap="round" opacity="0.88">
+          <!-- Râu -->
+          <path d="M107 52 Q 97 38, 86 33" />
+          <path d="M133 52 Q 143 38, 154 33" />
+          <!-- Chân trước -->
+          <path d="M92 78 L 76 68 L 68 54" />
+          <path d="M148 78 L 164 68 L 172 54" />
+          <!-- Chân giữa -->
+          <path d="M84 114 L 62 118 L 54 134" />
+          <path d="M156 114 L 178 118 L 186 134" />
+          <!-- Chân sau -->
+          <path d="M83 158 L 62 174 L 58 196" />
+          <path d="M157 158 L 178 174 L 182 196" />
+        </g>
+
+        <!-- Đầu & thân màu vàng nâu có vân vòng tuổi cây -->
+        <g>
+          <!-- Đầu -->
+          <path d="M94 58 C 102 45, 138 45, 146 58 L 149 74 C 138 80, 102 80, 91 74 Z"
+                fill="url(#bodyWood)" stroke="#e6dcc6" stroke-width="1.35" />
+          <!-- Ngực & Bụng -->
+          <path d="M91 74 C 82 96, 82 132, 86 168 C 91 206, 105 232, 120 242 C 135 232, 149 206, 154 168 C 158 132, 158 96, 149 74 Z"
+                fill="url(#bodyWood)" stroke="#e6dcc6" stroke-width="1.35" />
+          <!-- Vân vòng tuổi của cây (annual tree rings) -->
+          <g stroke="#d4b472" stroke-width="0.95" opacity="0.68" fill="none">
+            <path d="M97 86 Q 120 96, 143 86" />
+            <path d="M93 102 Q 120 114, 147 102" />
+            <path d="M91 118 Q 120 130, 149 118" />
+            <path d="M91 136 Q 120 148, 149 136" />
+            <path d="M92 154 Q 120 165, 148 154" />
+            <path d="M95 172 Q 120 183, 145 172" />
+            <path d="M99 190 Q 120 200, 141 190" />
+            <path d="M105 208 Q 120 216, 135 208" />
+            <ellipse cx="120" cy="112" rx="14" ry="8" opacity="0.55" />
+            <ellipse cx="120" cy="112" rx="7" ry="4" opacity="0.65" />
+          </g>
+        </g>
+
+        <!-- Hai mắt vàng hổ phách phát sáng nổi bật -->
+        <circle class="cicada-eye" cx="95" cy="61" r="7.2" fill="url(#eyeAmber)" stroke="#fff7c2" stroke-width="0.9" />
+        <circle class="cicada-eye" cx="145" cy="61" r="7.2" fill="url(#eyeAmber)" stroke="#fff7c2" stroke-width="0.9" />
+
+        <!-- Cánh trái trong suốt như phiến lá có gân lưới -->
+        <g class="wing-left">
+          <path d="M116 98 C 82 104, 58 148, 60 212 C 62 268, 86 308, 108 312 C 122 308, 128 260, 124 198 C 122 150, 120 118, 116 98 Z"
+                fill="url(#wingGlass)" stroke="#efe7d4" stroke-width="1.35" />
+          <!-- Trục gân lớn ở giữa -->
+          <path d="M114 104 C 98 156, 94 236, 106 308" stroke="#f5eedc" stroke-width="1.25" opacity="0.88" />
+          <!-- Gân tỏa hình lưới -->
+          <g stroke="#e5decb" stroke-width="0.82" opacity="0.72">
+            <path d="M108 134 C 92 142, 76 156, 66 172" />
+            <path d="M104 166 C 86 178, 72 196, 63 216" />
+            <path d="M101 198 C 85 212, 74 232, 68 254" />
+            <path d="M101 232 C 89 248, 82 268, 80 288" />
+            <path d="M104 264 C 96 278, 93 292, 95 305" />
+            <path d="M108 146 C 115 162, 119 180, 122 198" />
+            <path d="M103 184 C 113 198, 119 218, 122 242" />
+            <path d="M102 222 C 111 236, 116 256, 117 282" />
+            <!-- Đường nối lưới mảnh -->
+            <path d="M78 154 L 84 184 L 77 218 L 86 254 L 94 284" opacity="0.55" />
+            <path d="M90 144 L 95 174 L 90 210 L 96 246" opacity="0.5" />
+          </g>
+        </g>
+
+        <!-- Cánh phải trong suốt chồng nhẹ lên như hai phiến lá -->
+        <g class="wing-right">
+          <path d="M124 98 C 158 104, 182 148, 180 212 C 178 268, 154 308, 132 312 C 118 308, 112 260, 116 198 C 118 150, 120 118, 124 98 Z"
+                fill="url(#wingGlass)" stroke="#efe7d4" stroke-width="1.35" />
+          <!-- Trục gân lớn ở giữa -->
+          <path d="M126 104 C 142 156, 146 236, 134 308" stroke="#f5eedc" stroke-width="1.25" opacity="0.88" />
+          <!-- Gân tỏa hình lưới -->
+          <g stroke="#e5decb" stroke-width="0.82" opacity="0.72">
+            <path d="M132 134 C 148 142, 164 156, 174 172" />
+            <path d="M136 166 C 154 178, 168 196, 177 216" />
+            <path d="M139 198 C 155 212, 166 232, 172 254" />
+            <path d="M139 232 C 151 248, 158 268, 160 288" />
+            <path d="M136 264 C 144 278, 147 292, 145 305" />
+            <path d="M132 146 C 125 162, 121 180, 118 198" />
+            <path d="M137 184 C 127 198, 121 218, 118 242" />
+            <path d="M138 222 C 129 236, 124 256, 123 282" />
+            <!-- Đường nối lưới mảnh -->
+            <path d="M162 154 L 156 184 L 163 218 L 154 254 L 146 284" opacity="0.55" />
+            <path d="M150 144 L 145 174 L 150 210 L 144 246" opacity="0.5" />
+          </g>
+        </g>
+      </svg>
+
+      <div class="cicada-caption">
+        <div class="caption-main">Xuân Thu Thiền · Nghịch Chuyển Quang Âm</div>
+        <div class="caption-sub">Trùng sinh nhập trận · Khởi lại đề thi</div>
+      </div>
+    </div>
+
+    <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('cicadaOverlay');
+      const retryBtn = document.getElementById('retryExamBtn');
+      const examCard = document.getElementById('examCard');
+      const attemptCountEl = document.getElementById('attemptCount');
+      const timerEl = document.getElementById('timerDisplay');
+      const statusEl = document.getElementById('statusText');
+      const toastBox = document.getElementById('toastBox');
+      const toastMsg = document.getElementById('toastMsg');
+      const speedNormalBtn = document.getElementById('speedNormal');
+      const speedSlowBtn = document.getElementById('speedSlow');
+      const themeToggleBtn = document.getElementById('themeToggle');
+      const optionsGrid = document.getElementById('optionsGrid');
+
+      let attempt = 1;
+      let durationMs = 1350;
+      let secondsLeft = 89 * 60 + 42;
+      let animTimer = null;
+      let toastTimer = null;
+
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      // Mock ticking timer so reset is immediately visible
+      setInterval(() => {
+        if (!overlay.classList.contains('playing') && secondsLeft > 0) {
+          secondsLeft -= 1;
+          timerEl.textContent = formatTime(secondsLeft);
+        }
+      }, 1000);
+
+      // Select answer option
+      optionsGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.option-btn');
+        if (!btn) return;
+        optionsGrid.querySelectorAll('.option-btn').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        statusEl.textContent = 'Đã chọn đáp án ' + btn.dataset.opt;
+      });
+
+      function finishTransition() {
+        if (animTimer) {
+          clearTimeout(animTimer);
+          animTimer = null;
+        }
+        overlay.classList.remove('playing');
+
+        // Reset exam state
+        attempt += 1;
+        secondsLeft = 90 * 60;
+        attemptCountEl.textContent = 'Lần ' + attempt;
+        timerEl.textContent = formatTime(secondsLeft);
+        statusEl.textContent = 'Đề mới sạch sẽ';
+        optionsGrid.querySelectorAll('.option-btn').forEach((b) => b.classList.remove('selected'));
+
+        examCard.classList.remove('flash-enter');
+        void examCard.offsetWidth;
+        examCard.classList.add('flash-enter');
+
+        toastMsg.textContent = 'Xuân Thu Thiền đã nghịch chuyển Quang Âm — bắt đầu lần trùng sinh thứ ' + attempt + '.';
+        toastBox.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBox.classList.remove('show'), 3200);
+      }
+
+      function playCicada() {
+        if (overlay.classList.contains('playing')) return;
+        document.documentElement.style.setProperty('--dur', (durationMs / 1000) + 's');
+        overlay.classList.remove('playing');
+        void overlay.offsetWidth;
+        overlay.classList.add('playing');
+        animTimer = setTimeout(finishTransition, durationMs);
+      }
+
+      retryBtn.addEventListener('click', playCicada);
+      overlay.addEventListener('click', finishTransition);
+
+      speedNormalBtn.addEventListener('click', () => {
+        durationMs = 1350;
+        speedNormalBtn.classList.add('active');
+        speedSlowBtn.classList.remove('active');
+      });
+
+      speedSlowBtn.addEventListener('click', () => {
+        durationMs = 2600;
+        speedSlowBtn.classList.add('active');
+        speedNormalBtn.classList.remove('active');
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        document.body.classList.toggle('light-mode');
+      });
+
+      // Auto-preview once on initial open so user immediately sees it
+      setTimeout(playCicada, 350);
+    })();
+  </script>
+</body>
+</html>

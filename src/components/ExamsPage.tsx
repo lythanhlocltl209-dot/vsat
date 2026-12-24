@@ -54,7 +54,7 @@ interface ExamsPageProps {
   onSourceFilterChange: (filter: SourceFilter) => void;
   onStatusFilterChange: (filter: StatusFilter) => void;
   onResetFilter: () => void;
-  onStartExam: (examId: string) => void;
+  onStartExam: (examId: string, retry?: boolean) => void;
   onResumeExam: () => void;
   onDiscardActiveExam: () => void;
   onStartRandomExam: () => void;
@@ -75,7 +75,7 @@ interface ExamCardProps {
   exam: VsatExam;
   st?: { count: number; bestScore: number; bestMax: number; lastAttempt: AttemptRecord };
   isAdmin: boolean;
-  onStartExam: (examId: string) => void;
+  onStartExam: (examId: string, retry?: boolean) => void;
   onCopyExamLink: (examId: string) => void;
   onInspectExam: (exam: VsatExam) => void;
   onEditExam: (exam: VsatExam) => void;
@@ -169,7 +169,7 @@ function ExamCard({
         <button
           type="button"
           className={`btn flex-1 min-h-[44px] ${st ? 'btn-brand' : 'btn-primary'}`}
-          onClick={() => onStartExam(exam.id)}
+          onClick={() => onStartExam(exam.id, Boolean(st))}
         >
           {st ? 'Tái Độ Kiếp' : 'Nhập Không Khiếu'}
           <ArrowRight size={15} aria-hidden="true" />
@@ -436,7 +436,7 @@ export function ExamsPage({
                 <button
                   type="button"
                   className="btn btn-hero-primary"
-                  onClick={() => onStartExam(nextRecommended.id)}
+                  onClick={() => onStartExam(nextRecommended.id, examStatsMap.has(nextRecommended.id))}
                 >
                   {examStatsMap.has(nextRecommended.id)
                     ? `Tái Độ Kiếp ${nextRecommended.isCustom ? 'Bí Cảnh JSON' : `Đề ${nextRecommended.num}`}`
