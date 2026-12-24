@@ -368,6 +368,26 @@ export function ExamsPage({
 
   return (
     <main id="main-content" className="container">
+      {/* Mobile-only Cảnh Giới strip (keeps Header compact on phones) */}
+      <button
+        type="button"
+        className="mobile-rank-strip sm:hidden"
+        style={apertureStyle}
+        onClick={() => onNavigate('/history')}
+        aria-label={`Cảnh giới ${rankInfo.fullLabel}, mở Điển Tịch`}
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="text-[1.05rem] leading-none shrink-0" aria-hidden="true">{rankInfo.tier.icon}</span>
+          <span className="truncate font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--tx)' }}>
+            {rankInfo.fullLabel}
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5 shrink-0 tabular-nums text-[0.76rem] font-bold" style={{ color: rankInfo.tier.color }}>
+          <span>{rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName}</span>
+          <ArrowRight size={13} aria-hidden="true" />
+        </span>
+      </button>
+
       {/* Astryx Butter Split Hero + Warm-White Progress Hub */}
       <section className="hero-grid" aria-label="Tổng quan phòng luyện đề">
         <div ref={heroRef} className="hero-banner anim-enter">
@@ -516,6 +536,7 @@ export function ExamsPage({
               const isCurrent = t.rank === rankInfo.tier.rank;
               const isUnlocked = t.rank < rankInfo.tier.rank;
               const shortLabel = t.rank === 0 ? 'Phàm' : t.rank === 9 ? 'Cửu' : `${t.rank} Chuyển`;
+              const mobileShort = t.rank === 0 ? 'Phàm' : t.rank === 9 ? 'Cửu' : `${t.rank}C`;
               return (
                 <div
                   key={t.rank}
@@ -524,7 +545,8 @@ export function ExamsPage({
                   title={`${t.name} (${t.minTuVi} ${t.rank >= 6 ? 'Tiên Nguyên' : 'Chân Nguyên'})`}
                 >
                   <span className="text-[0.95rem] leading-none" aria-hidden="true">{t.icon}</span>
-                  <span className="tier-node-label">{shortLabel}</span>
+                  <span className="tier-node-label sm:hidden">{mobileShort}</span>
+                  <span className="tier-node-label hidden sm:inline">{shortLabel}</span>
                 </div>
               );
             })}
@@ -633,7 +655,7 @@ export function ExamsPage({
 
       {/* Status Filter Row */}
       <div className="filter-subrow anim-enter anim-delay-3">
-        <div className="chip-row" role="group" aria-label="Lọc theo trạng thái làm bài">
+        <div className="chip-row mobile-hscroll no-scrollbar" role="group" aria-label="Lọc theo trạng thái làm bài">
           <button
             type="button"
             className={`filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
@@ -697,10 +719,10 @@ export function ExamsPage({
               <span className="chip chip-blue">Còn {daysUntilExam} ngày tới V-SAT 2027</span>
             )}
           </div>
-          <label className="inline-flex items-center gap-1.5 text-[12.5px]" style={{ color: 'var(--mu)' }}>
-            <span>Sắp xếp:</span>
+          <label className="inline-flex items-center gap-1.5 text-[12.5px] w-full sm:w-auto justify-between sm:justify-start" style={{ color: 'var(--mu)' }}>
+            <span className="shrink-0">Sắp xếp:</span>
             <select
-              className="input !w-auto !py-1 !px-2.5 !text-[12.5px]"
+              className="input flex-1 sm:flex-none sm:!w-auto !py-1.5 !px-2.5 !text-base sm:!text-[12.5px]"
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as ExamSortMode)}
             >
@@ -718,69 +740,69 @@ export function ExamsPage({
               <strong>Đạo hữu đang bế quan dở:</strong>{' '}
               {activeExam.virtualExam?.title || exams.find((e) => e.id === activeExam.examId)?.title || activeExam.examId}
             </div>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
-                <Play size={13} aria-hidden="true" /> Tiếp Tục Bế Quan
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+              <button type="button" className="btn btn-primary btn-sm min-h-[42px] sm:min-h-0" onClick={onResumeExam}>
+                <Play size={13} aria-hidden="true" /> Tiếp Tục
               </button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onDiscardActiveExam}>
-                Tán Bỏ Tàn Cuộc
+              <button type="button" className="btn btn-secondary btn-sm min-h-[42px] sm:min-h-0" onClick={onDiscardActiveExam}>
+                Tán Bỏ
               </button>
             </div>
           </div>
         )}
 
-        <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2" style={{ background: 'var(--surface-2)', border: '1px solid var(--bd)' }}>
+        <div className="mb-4 p-3 sm:p-3.5 rounded-2xl flex flex-col gap-2.5" style={{ background: 'var(--surface-2)', border: '1px solid var(--bd)' }}>
           <div className="text-[13px] font-bold" style={{ color: 'var(--tx)' }}>
             Pháp môn tu luyện nhanh:
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" className="btn btn-primary btn-sm" onClick={onStartRandomExam}>
+          <div className="mobile-hscroll no-scrollbar flex items-center gap-1.5 sm:flex-wrap">
+            <button type="button" className="btn btn-primary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={onStartRandomExam}>
               <Shuffle size={13} aria-hidden="true" /> Vô Định Phúc Địa
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onStartMiniExam}>
+            <button type="button" className="btn btn-secondary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={onStartMiniExam}>
               <Clock size={13} aria-hidden="true" /> Tiểu Bí Cảnh 15p
             </button>
             {attempts.length > 0 && (
-              <button type="button" className="btn btn-warn-soft btn-sm" onClick={onStartWrongReview}>
+              <button type="button" className="btn btn-warn-soft btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={onStartWrongReview}>
                 <RotateCcw size={13} aria-hidden="true" /> Tàn Phương Cần Phá
               </button>
             )}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('tf')}>
+            <button type="button" className="btn btn-secondary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={() => onStartPartPractice('tf')}>
               Chân Giả Pháp
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('mcq')}>
+            <button type="button" className="btn btn-secondary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={() => onStartPartPractice('mcq')}>
               Tứ Tượng Trận
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('match')}>
+            <button type="button" className="btn btn-secondary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={() => onStartPartPractice('match')}>
               Liên Hoàn Cổ Trận
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('short')}>
+            <button type="button" className="btn btn-secondary btn-sm shrink-0 min-h-[38px] sm:min-h-0" onClick={() => onStartPartPractice('short')}>
               Độc Đạo Giải
             </button>
-            {topics.length > 0 && (
-              <div className="inline-flex items-center gap-1">
-                <select
-                  className="input !w-auto !py-1 !px-2 !text-[12px]"
-                  aria-label="Chọn chuyên đề Toán để luyện"
-                  value={selectedTopic || topics[0].topic}
-                  onChange={(e) => setSelectedTopic(e.target.value)}
-                >
-                  {topics.map((t) => (
-                    <option key={t.topic} value={t.topic}>
-                      {t.topic} ({t.count})
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => onStartTopicPractice(selectedTopic || topics[0].topic)}
-                >
-                  Luyện CĐ
-                </button>
-              </div>
-            )}
           </div>
+          {topics.length > 0 && (
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <select
+                className="input flex-1 sm:flex-none sm:!w-auto !py-1.5 !px-2.5 !text-base sm:!text-[12px] min-w-0"
+                aria-label="Chọn chuyên đề Toán để luyện"
+                value={selectedTopic || topics[0].topic}
+                onChange={(e) => setSelectedTopic(e.target.value)}
+              >
+                {topics.map((t) => (
+                  <option key={t.topic} value={t.topic}>
+                    {t.topic} ({t.count})
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm shrink-0 min-h-[42px] sm:min-h-0"
+                onClick={() => onStartTopicPractice(selectedTopic || topics[0].topic)}
+              >
+                Luyện CĐ
+              </button>
+            </div>
+          )}
         </div>
 
         <section className="exam-grid" aria-label="Danh sách đề thi V-SAT">

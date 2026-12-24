@@ -1,12 +1,21 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, History, RotateCcw, Search, Shield, Shuffle, X } from 'lucide-react';
-import type { VsatExam } from '../types/vsat';
+import { ArrowRight, BookOpen, History, RotateCcw, Search, Shield, Shuffle, Type, X } from 'lucide-react';
+import type { FontScale, VsatExam } from '../types/vsat';
 import { ModalDialog } from './ModalDialog';
+
+const FONT_SCALE_LABELS: Record<FontScale, string> = {
+  sm: 'Nhỏ',
+  md: 'Vừa',
+  lg: 'Lớn',
+  xl: 'Rất lớn',
+};
 
 interface CommandPaletteModalProps {
   open: boolean;
   exams: VsatExam[];
   hasWrongQuestions: boolean;
+  fontScale?: FontScale;
+  onCycleFontScale?: () => void;
   onClose: () => void;
   onStartExam: (examId: string) => void;
   onStartRandom: () => void;
@@ -18,6 +27,8 @@ export function CommandPaletteModal({
   open,
   exams,
   hasWrongQuestions,
+  fontScale,
+  onCycleFontScale,
   onClose,
   onStartExam,
   onStartRandom,
@@ -116,6 +127,15 @@ export function CommandPaletteModal({
         >
           <Shield size={13} aria-hidden="true" /> Trưởng Lão
         </button>
+        {onCycleFontScale && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onCycleFontScale}
+          >
+            <Type size={13} aria-hidden="true" /> Cỡ chữ: {fontScale ? FONT_SCALE_LABELS[fontScale] : 'Vừa'}
+          </button>
+        )}
       </div>
 
       <div className="max-h-[300px] overflow-y-auto space-y-1.5">

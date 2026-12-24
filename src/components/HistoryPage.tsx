@@ -45,6 +45,7 @@ export function HistoryPage({
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [syncInput, setSyncInput] = useState('');
   const [syncMsg, setSyncMsg] = useState('');
+  const [selectedHeatDay, setSelectedHeatDay] = useState<{ key: string; count: number } | null>(null);
 
   const heatmapDays = useMemo(() => {
     const counts = new Map<string, number>();
@@ -257,17 +258,26 @@ export function HistoryPage({
                 60 ngày gần nhất · {rankInfo.tier.essenceName}
               </span>
             </div>
-            <div className="heatmap-grid" role="img" aria-label="Biểu đồ nhiệt tần suất luyện đề 60 ngày gần nhất">
+            <div className="heatmap-grid" role="group" aria-label="Biểu đồ nhiệt tần suất luyện đề 60 ngày gần nhất">
               {heatmapDays.map((cell) => {
                 const lvl = cell.count === 0 ? '' : cell.count === 1 ? 'lvl-1' : cell.count === 2 ? 'lvl-2' : cell.count === 3 ? 'lvl-3' : 'lvl-4';
+                const isSelected = selectedHeatDay?.key === cell.key;
                 return (
-                  <span
+                  <button
                     key={cell.key}
-                    className={`heatmap-cell ${lvl}`}
+                    type="button"
+                    className={`heatmap-cell border-0 p-0 cursor-pointer ${lvl} ${isSelected ? 'is-selected' : ''}`}
                     title={`${cell.key}: ${cell.count} lượt độ kiếp`}
+                    aria-label={`${cell.key}: ${cell.count} lượt độ kiếp`}
+                    onClick={() => setSelectedHeatDay(cell)}
                   />
                 );
               })}
+            </div>
+            <div className="text-[0.74rem] mt-2 font-medium" style={{ color: 'var(--mu)' }}>
+              {selectedHeatDay
+                ? `Ngày ${selectedHeatDay.key}: ${selectedHeatDay.count} lượt độ kiếp.`
+                : 'Chạm vào một ô để xem số lượt luyện theo ngày.'}
             </div>
           </section>
 
@@ -306,13 +316,13 @@ export function HistoryPage({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               <label htmlFor="history-sort" className="text-[12.5px] font-bold shrink-0" style={{ color: 'var(--mu)' }}>
                 Sắp xếp:
               </label>
               <select
                 id="history-sort"
-                className="select !w-auto min-w-[160px]"
+                className="select flex-1 sm:flex-none sm:!w-auto sm:min-w-[160px] !text-base sm:!text-sm"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'newest' | 'highest' | 'oldest')}
               >
@@ -411,6 +421,7 @@ export function HistoryPage({
                 {filtered.map((att) => {
                   const pct = formatPercent(att.score, att.maxScore);
                   const tier = getMasteryTier(att.score, att.maxScore);
+                  const tv = attemptTuViMap.get(att.id);
                   return (
                     <article key={att.id} className="history-mobile-card">
                       <div className="flex items-start justify-between gap-2">
@@ -430,9 +441,12 @@ export function HistoryPage({
                       </div>
 
                       <div
-                        className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px]"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]"
                         style={{ color: 'var(--mu)' }}
                       >
+                        <span className="tabular-nums font-bold" style={{ color: (tv?.tuVi || 0) > 0 ? 'var(--ok)' : 'var(--mu)' }}>
+                          {(tv?.tuVi || 0) > 0 ? `+${tv?.tuVi} Tu Vi` : '0 Tu Vi'}
+                        </span>
                         <span>
                           Tối đa: <strong style={{ color: 'var(--tx-2)' }}>{att.fullCorrectQs}/{att.totalQ}</strong> câu
                         </span>

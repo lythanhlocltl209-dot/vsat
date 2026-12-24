@@ -1030,6 +1030,8 @@ export default function App() {
           onClearAnswer={handleClearAnswer}
           onTogglePracticeMode={handleTogglePracticeMode}
           onToggleUntimed={handleToggleUntimed}
+          fontScale={fontScale}
+          onCycleFontScale={handleCycleFontScale}
           onNotify={(msg) => showToast(msg, 'info')}
           onSubmitExam={() => submitExam(false)}
         />
@@ -1106,6 +1108,8 @@ export default function App() {
         open={showCommandPalette}
         exams={allExams}
         hasWrongQuestions={attempts.length > 0}
+        fontScale={fontScale}
+        onCycleFontScale={handleCycleFontScale}
         onClose={() => setShowCommandPalette(false)}
         onStartExam={handleStartExam}
         onStartRandom={handleStartRandomExam}

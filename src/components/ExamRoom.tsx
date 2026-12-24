@@ -16,7 +16,9 @@ import {
   Pause,
   PenTool,
   Play,
+  SlidersHorizontal,
   Sparkles,
+  Type,
   X,
 } from 'lucide-react';
 import {
@@ -32,6 +34,7 @@ import { safeDriveId } from '../utils/storage';
 import type {
   ActiveExamState,
   AppSettings,
+  FontScale,
   VsatExam,
   VsatPartFilter,
 } from '../types/vsat';
@@ -57,6 +60,8 @@ interface ExamRoomProps {
   onClearAnswer: (qNum: string) => void;
   onTogglePracticeMode: () => void;
   onToggleUntimed: () => void;
+  fontScale?: FontScale;
+  onCycleFontScale?: () => void;
   onNotify: (msg: string) => void;
   onSubmitExam: () => void;
 }
@@ -88,6 +93,8 @@ export function ExamRoom({
   onClearAnswer,
   onTogglePracticeMode,
   onToggleUntimed,
+  fontScale,
+  onCycleFontScale,
   onNotify,
   onSubmitExam,
 }: ExamRoomProps) {
@@ -95,6 +102,7 @@ export function ExamRoom({
   const [singleMode, setSingleMode] = useState(false);
   const [singleIdx, setSingleIdx] = useState(0);
   const [hideTimer, setHideTimer] = useState(false);
+  const [showMobileTools, setShowMobileTools] = useState(false);
   const [showPdfDrawer, setShowPdfDrawer] = useState(false);
   const [showFormulaDrawer, setShowFormulaDrawer] = useState(false);
   const [showScratchpad, setShowScratchpad] = useState(false);
@@ -262,15 +270,41 @@ export function ExamRoom({
         <div className="exam-top-progress-fill" style={{ width: `${pct}%` }} />
       </div>
       <main id="main-content" className="container container-exam">
-        <div className="room-topbar">
-          <div className="min-w-0 flex-1">
-            <h1 className="room-title">{exam.title}</h1>
-            <div className="text-[12.5px] mt-1" style={{ color: 'var(--mu)' }}>
-              {exam.subtitle} · {settings.brandSub}
+        <div className="room-topbar exam-room-topbar">
+          <div className="flex items-start justify-between gap-2 w-full md:w-auto md:flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
+              <h1 className="room-title">{exam.title}</h1>
+              <div className="text-[12.5px] mt-0.5 truncate" style={{ color: 'var(--mu)' }}>
+                {exam.subtitle} · {settings.brandSub}
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 md:hidden">
+              <button
+                type="button"
+                className={`btn btn-sm min-h-[38px] !px-2.5 ${showMobileTools ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setShowMobileTools((v) => !v)}
+                aria-expanded={showMobileTools}
+                aria-controls="exam-tools-bar"
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>Công cụ</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm min-h-[38px] !px-2.5"
+                onClick={onNavigateExams}
+                aria-label="Về Phúc Địa"
+                title="Phúc Địa"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div
+            id="exam-tools-bar"
+            className={`${showMobileTools ? 'flex' : 'hidden'} md:flex items-center gap-2 flex-wrap w-full md:w-auto exam-tools-bar`}
+          >
             {isAdmin && (
               <button
                 type="button"
@@ -341,6 +375,17 @@ export function ExamRoom({
               <PenTool size={14} aria-hidden="true" /> Huyền Quang Nháp
             </button>
 
+            {onCycleFontScale && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm md:hidden"
+                onClick={onCycleFontScale}
+                title="Đổi cỡ chữ đề bài"
+              >
+                <Type size={14} aria-hidden="true" /> Cỡ chữ ({fontScale === 'sm' ? 'Nhỏ' : fontScale === 'lg' ? 'Lớn' : fontScale === 'xl' ? 'Rất lớn' : 'Vừa'})
+              </button>
+            )}
+
             <button
               type="button"
               className={`btn btn-sm ${activeExam.untimed ? 'btn-warn-soft' : 'btn-secondary'}`}
@@ -369,7 +414,7 @@ export function ExamRoom({
               {isFullscreen ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
             </button>
 
-            <button type="button" className="btn btn-secondary btn-sm" onClick={onNavigateExams}>
+            <button type="button" className="hidden md:inline-flex btn btn-secondary btn-sm" onClick={onNavigateExams}>
               <ArrowLeft size={14} aria-hidden="true" /> Phúc Địa
             </button>
           </div>
@@ -605,11 +650,11 @@ export function ExamRoom({
 
       {/* Mobile & Tablet sticky bottom bar (< 1024px) */}
       <div className="mobile-exam-bar no-print" role="region" aria-label="Thanh thao tác làm bài">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onTogglePause}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-xl border shrink-0 cursor-pointer"
             style={{
               borderColor: urgent ? 'var(--bad-bd)' : warning ? 'var(--warn-bd)' : 'var(--ltl-bd)',
               background: urgent ? 'var(--bad-bg)' : warning ? 'var(--warn-bg)' : 'var(--pri-soft)',
@@ -617,37 +662,38 @@ export function ExamRoom({
             }}
             aria-label={activeExam.paused ? 'Mở Bế Quan' : 'Đóng Bế Quan'}
           >
-            {activeExam.paused ? <Play size={16} /> : <Pause size={16} />}
+            {activeExam.paused ? <Play size={15} /> : <Pause size={15} />}
           </button>
-          <div className="leading-tight">
+          <div className="leading-tight min-w-0">
             <div
-              className="text-[17px] font-extrabold tabular-nums"
+              className="text-[15.5px] font-extrabold tabular-nums truncate"
               style={{ color: urgent ? 'var(--bad)' : warning ? 'var(--warn)' : 'var(--pri)' }}
             >
               {formatTime(activeExam.remainingSec)}
             </div>
-            <div className="text-[11px] font-semibold" style={{ color: 'var(--mu)' }}>
-              {activeExam.paused ? 'Đóng bế quan' : `${done}/${qs.length} câu (${pct}%)`}
+            <div className="text-[10.5px] font-semibold truncate" style={{ color: 'var(--mu)' }}>
+              {activeExam.paused ? 'Đóng bế quan' : `${done}/${qs.length} (${pct}%)`}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            className="btn btn-secondary min-h-[42px] px-3"
+            className="btn btn-secondary min-h-[40px] !px-2.5 !text-[0.8rem]"
             onClick={() => setShowPaletteSheet(true)}
+            aria-label="Mở bảng chọn câu hỏi"
           >
             <LayoutGrid size={15} aria-hidden="true" />
             <span>Bảng câu</span>
           </button>
           <button
             type="button"
-            className="btn btn-primary min-h-[42px] px-3.5"
+            className="btn btn-primary min-h-[40px] !px-3 !text-[0.8rem]"
             onClick={() => setShowSubmitModal(true)}
           >
             <Check size={15} aria-hidden="true" />
-            <span>Hoàn Tất</span>
+            <span>Nộp bài</span>
           </button>
         </div>
       </div>
@@ -766,24 +812,24 @@ export function ExamRoom({
             </div>
           </div>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary min-h-[44px]"
             autoFocus
             onClick={() => setShowSubmitModal(false)}
           >
-            Tiếp tục bế quan
+            Tiếp tục
           </button>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn btn-primary min-h-[44px]"
             onClick={() => {
               setShowSubmitModal(false);
               onSubmitExam();
             }}
           >
-            Hoàn Tất Luyện Cổ
+            Hoàn Tất
           </button>
         </div>
       </ModalDialog>

@@ -402,7 +402,7 @@ export function ResultPage({
         </div>
 
         {analytics && (
-          <div className="mt-4 p-3.5 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[12.5px] no-print" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+          <div className="mt-4 p-3.5 rounded-xl w-full col-span-full text-left grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[12.5px] no-print" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
             <div>
               <div style={{ color: 'var(--mu)' }}>Mất oan Phần I (3/4 ý)</div>
               <strong style={{ color: analytics.tfNearMissCount > 0 ? 'var(--warn)' : 'var(--ok)' }}>
@@ -435,7 +435,7 @@ export function ResultPage({
                 ({VSAT_CONVERSION_PRESETS[convPreset].label})
               </span>
               <select
-                className="input !w-auto !py-1 !px-2 !text-[12px]"
+                className="input w-full sm:!w-auto !py-1.5 !px-2.5 !text-base sm:!text-[12px]"
                 aria-label="Chọn hệ quy đổi điểm"
                 value={convPreset}
                 onChange={(e) => setConvPreset(e.target.value as ConversionPresetId)}
@@ -448,7 +448,7 @@ export function ResultPage({
         )}
 
         {graded && (
-          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 no-print">
+          <div className="mt-4 w-full col-span-full text-left grid grid-cols-1 md:grid-cols-2 gap-3 no-print">
             <div className="p-3.5 rounded-xl flex flex-col items-center justify-center" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
               <div className="text-[12.5px] font-bold mb-1" style={{ color: 'var(--tx)' }}>
                 Biểu đồ Radar độ chính xác 4 phần
@@ -480,7 +480,7 @@ export function ResultPage({
                   </div>
                 )}
                 <textarea
-                  className="input !text-[12.5px] min-h-[76px]"
+                  className="input !text-base sm:!text-[12.5px] min-h-[76px]"
                   placeholder="Ghi chú tự rút kinh nghiệm (VD: Sai điều kiện logarit câu 7, cần làm nhanh hơn Phần I)..."
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
@@ -502,8 +502,8 @@ export function ResultPage({
           </div>
         )}
 
-        <div className="result-actions">
-          <button type="button" className="btn btn-brand" onClick={() => setShowPdfModal(true)}>
+        <div className="result-actions col-span-full">
+          <button type="button" className="btn btn-brand result-action-primary min-h-[44px]" onClick={() => setShowPdfModal(true)}>
             <FileDown size={16} aria-hidden="true" /> Khắc Bản In LTL
           </button>
           <button
@@ -769,12 +769,12 @@ export function ResultPage({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={() => setShowPdfModal(false)}>
+        <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2">
+          <button type="button" className="btn btn-secondary min-h-[44px]" onClick={() => setShowPdfModal(false)}>
             Đóng
           </button>
-          <button type="button" className="btn btn-primary" onClick={handleConfirmExportPdf}>
-            <Printer size={15} aria-hidden="true" /> In / Lưu file PDF
+          <button type="button" className="btn btn-primary min-h-[44px]" onClick={handleConfirmExportPdf}>
+            <Printer size={15} aria-hidden="true" /> In / Lưu PDF
           </button>
         </div>
       </ModalDialog>

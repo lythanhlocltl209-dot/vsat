@@ -4125,18 +4125,164 @@ dialog.app-dialog.gu-breakthrough-dialog {
 .heatmap-cell.lvl-3 { background: #0079bc; }
 .heatmap-cell.lvl-4 { background: #003d8e; }
 
-/* Extra responsive rule for header rank badge */
+/* Extra responsive & mobile optimization rules */
+.mobile-rank-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 42%, var(--ltl-bd));
+  background: color-mix(in srgb, var(--tier-color, var(--gu-gold)) 8%, var(--surface-solid));
+  box-shadow: var(--shadow-sm);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-butter), border-color var(--dur-fast) var(--ease-butter);
+}
+.mobile-rank-strip:active {
+  transform: scale(0.99);
+}
+
+.heatmap-cell.is-selected {
+  outline: 2px solid var(--pri);
+  outline-offset: 1px;
+  transform: scale(1.08);
+}
+
+.math-text .katex-display {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767px) {
+  .exam-room-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .exam-tools-bar {
+    padding: 10px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--bd);
+  }
+  .exam-tools-bar .btn {
+    min-height: 38px;
+  }
+  .mobile-exam-bar {
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .container-exam {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  /* Guard against iOS Safari auto-zoom on form controls */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  dialog.app-dialog {
+    max-height: min(86dvh, 760px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+}
+
 @media (max-width: 639px) {
+  .topbar-inner {
+    padding: 7px 10px;
+    gap: 6px;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+  }
+  .brand-mark img {
+    width: 26px;
+    height: 26px;
+  }
+  .mobile-hscroll {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    padding-bottom: 2px;
+  }
+  .mobile-hscroll > * {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
   .tier-roadmap {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 4px;
+    gap: 5px;
+  }
+  .tier-node {
+    padding: 6px 3px;
   }
   .tier-node-label {
-    font-size: 0.58rem;
+    font-size: 0.67rem;
+    letter-spacing: -0.01em;
+  }
+  .result-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+  }
+  .result-action-primary {
+    grid-column: 1 / -1;
+  }
+  .result-actions .btn {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 0.8rem;
+  }
+  .qhead-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .history-mobile-card {
+    padding: 14px;
+    gap: 10px;
+  }
+  .heatmap-grid {
+    gap: 3px;
+  }
+  .part-pills {
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .part-pills .pill {
+    min-height: 38px;
+    scroll-snap-align: start;
+  }
+  .match-picks {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 390px) {
+  .brand-title {
+    font-size: 0.8rem;
+  }
+  .nav-btn {
+    min-width: 32px;
+    padding: 0 6px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
   }
 }
 
 @media print {
+  .mobile-rank-strip {
+    display: none !important;
+  }
   .gu-frame {
     border: 0.75pt solid #a0e9f8 !important;
     box-shadow: none !important;
@@ -4149,3 +4295,4 @@ dialog.app-dialog.gu-breakthrough-dialog {
     animation: none !important;
   }
 }
+

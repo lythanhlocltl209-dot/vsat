@@ -70,9 +70,9 @@ export function Header({
           <span className="brand-text">
             <span className="brand-title">
               <span className="brand-title-glyph" aria-hidden="true">▸</span>
-              <span className="truncate max-w-[160px] sm:max-w-[220px]">{brandTitle}</span>
+              <span className="truncate max-w-[132px] sm:max-w-[220px]">{brandTitle}</span>
             </span>
-            <span className="ltl-seal !text-[0.65rem] !py-[1px] !px-[6px] mt-0.5 self-start">
+            <span className="ltl-seal hidden min-[420px]:inline-flex !text-[0.65rem] !py-[1px] !px-[6px] mt-0.5 self-start">
               {brandSub}
             </span>
           </span>
@@ -148,7 +148,7 @@ export function Header({
 
           <button
             type="button"
-            className="icon-btn"
+            className="hidden sm:inline-flex icon-btn"
             onClick={onCycleFontScale}
             aria-label={`Đổi cỡ chữ đề bài (hiện tại: ${FONT_SCALE_LABELS[fontScale]})`}
             title={`Cỡ chữ: ${FONT_SCALE_LABELS[fontScale]} (bấm để đổi)`}

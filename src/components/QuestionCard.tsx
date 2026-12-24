@@ -159,69 +159,69 @@ export const QuestionCard = memo(function QuestionCard({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1.5 flex-wrap qhead-actions">
           {!isReview && onToggleFlag && (
             <button
               type="button"
-              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${isFlagged ? 'btn-warn-soft' : 'btn-secondary'}`}
+              className={`btn btn-sm no-print min-h-[34px] sm:min-h-0 !px-2.5 sm:!px-2 !py-1 !text-[11.5px] ${isFlagged ? 'btn-warn-soft' : 'btn-secondary'}`}
               onClick={() => onToggleFlag(numStr)}
               aria-pressed={isFlagged}
               title={isFlagged ? 'Bỏ Đánh Ấn xem lại' : 'Đánh Ấn xem lại (phím F)'}
             >
-              <Flag size={12} aria-hidden="true" />
+              <Flag size={13} aria-hidden="true" />
               <span>{isFlagged ? 'Đã Đánh Ấn' : 'Đánh Ấn'}</span>
             </button>
           )}
           {!isReview && practiceMode && (
             <button
               type="button"
-              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${practicePeek ? 'btn-primary' : 'btn-secondary'}`}
+              className={`btn btn-sm no-print min-h-[34px] sm:min-h-0 !px-2.5 sm:!px-2 !py-1 !text-[11.5px] ${practicePeek ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setPracticePeek((v) => !v)}
             >
-              <Eye size={12} aria-hidden="true" />
+              <Eye size={13} aria-hidden="true" />
               <span>{practicePeek ? 'Ẩn đáp án' : 'Thử Pháp'}</span>
             </button>
           )}
           {!isReview && onClearAnswer && userAnswer !== undefined && (
             <button
               type="button"
-              className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+              className="btn btn-secondary btn-sm no-print min-h-[34px] min-w-[34px] sm:min-h-0 sm:min-w-0 !px-2 !py-1 !text-[11.5px]"
               onClick={() => onClearAnswer(numStr)}
               title="Xóa lựa chọn của câu này"
               aria-label={`Xóa lựa chọn câu ${num}`}
             >
-              <RotateCcw size={12} aria-hidden="true" />
+              <RotateCcw size={13} aria-hidden="true" />
             </button>
           )}
           {!isReview && (
             <button
               type="button"
-              className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${showNote || localNote ? 'btn-warn-soft' : 'btn-secondary'}`}
+              className={`btn btn-sm no-print min-h-[34px] min-w-[34px] sm:min-h-0 sm:min-w-0 !px-2 !py-1 !text-[11.5px] ${showNote || localNote ? 'btn-warn-soft' : 'btn-secondary'}`}
               onClick={() => setShowNote((v) => !v)}
               title="Ghi chú nhanh nháp cho câu này"
               aria-label={`Ghi chú câu ${num}`}
             >
-              <StickyNote size={12} aria-hidden="true" />
+              <StickyNote size={13} aria-hidden="true" />
             </button>
           )}
           <button
             type="button"
-            className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+            className="btn btn-secondary btn-sm no-print min-h-[34px] min-w-[34px] sm:min-h-0 sm:min-w-0 !px-2 !py-1 !text-[11.5px]"
             onClick={handleReadAloud}
             title="Đọc đề bằng giọng nói"
             aria-label={`Đọc đề câu ${num}`}
           >
-            <Volume2 size={12} aria-hidden="true" />
+            <Volume2 size={13} aria-hidden="true" />
           </button>
           {onReportIssue && (
             <button
               type="button"
-              className="btn btn-secondary btn-sm no-print !px-2 !py-1 !text-[11.5px]"
+              className="btn btn-secondary btn-sm no-print min-h-[34px] min-w-[34px] sm:min-h-0 sm:min-w-0 !px-2 !py-1 !text-[11.5px]"
               onClick={() => onReportIssue(numStr)}
               title="Báo lỗi đề hoặc đáp án câu này"
               aria-label={`Báo lỗi câu ${num}`}
             >
-              <AlertTriangle size={12} aria-hidden="true" />
+              <AlertTriangle size={13} aria-hidden="true" />
             </button>
           )}
           <span className={`chip ${typeChipClass}`}>{typeLabel}</span>
@@ -243,7 +243,7 @@ export const QuestionCard = memo(function QuestionCard({
         <div className="no-print my-2">
           <input
             type="text"
-            className="input !py-1.5 !text-[12.5px]"
+            className="input !py-2 !text-base sm:!text-[12.5px]"
             placeholder="Ghi chú nhanh ý tưởng giải câu này..."
             value={localNote}
             onChange={(e) => setLocalNote(e.target.value)}
