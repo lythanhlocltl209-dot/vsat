@@ -8,11 +8,8 @@ import type {
   VsatQuestion,
 } from '../types/vsat';
 
-export const VSAT_DRIVE = {
-  folderUrl: 'https://drive.google.com/drive/folders/176RajzDBxOVn0XkCLeY560wJkR81SIZO',
-  deId: '1z3nqCsp3taByx7db_40JxmCJgJfttqpj',
-  loiGiaiId: '1I9MTCS3bcam4b-ha2ulS_l3uVFDWe3U5',
-} as const;
+// Defined in storage.ts to avoid an exams<->storage import cycle (blank screen on load).
+export { VSAT_DRIVE } from '../utils/storage';
 
 export const VSAT_DE_PAGES: Record<string, number> = {
   '01': 1,
