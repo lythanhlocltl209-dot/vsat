@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 interface ModalDialogProps {
   open: boolean;
@@ -7,6 +7,8 @@ interface ModalDialogProps {
   ariaLabel?: string;
   variant?: 'default' | 'lg' | 'sheet';
   lightDismiss?: boolean;
+  className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -17,6 +19,8 @@ export function ModalDialog({
   ariaLabel,
   variant = 'default',
   lightDismiss = true,
+  className = '',
+  style,
   children,
 }: ModalDialogProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
@@ -106,6 +110,7 @@ export function ModalDialog({
     'no-print',
     variant === 'lg' ? 'dialog-lg' : '',
     variant === 'sheet' ? 'dialog-sheet' : '',
+    className,
   ]
     .filter(Boolean)
     .join(' ');
@@ -116,6 +121,7 @@ export function ModalDialog({
     <dialog
       ref={ref}
       className={cls}
+      style={style}
       aria-labelledby={ariaLabelledBy}
       aria-label={!ariaLabelledBy ? ariaLabel : undefined}
       {...closedByProp}

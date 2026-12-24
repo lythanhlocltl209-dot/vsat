@@ -308,37 +308,37 @@ export function ExamRoom({
                 setSingleMode((m) => !m);
                 setSingleIdx(0);
               }}
-              title="Chế độ xem 1 câu/trang giống phần mềm thi V-SAT thật"
+              title="Độc Nhất Khiếu — xem 1 câu/trang"
             >
-              {singleMode ? 'Xem tất cả câu' : 'Chế độ 1 câu/trang'}
+              {singleMode ? 'Toàn Cảnh Phúc Địa' : 'Độc Nhất Khiếu'}
             </button>
 
             <button
               type="button"
               className={`btn btn-sm ${activeExam.practiceMode ? 'btn-warn-soft' : 'btn-secondary'}`}
               onClick={onTogglePracticeMode}
-              title="Bật chế độ tự luyện cho phép kiểm tra đáp án từng câu ngay lập tức"
+              title="Bật chế độ Tham Ngộ để Thử Pháp từng câu ngay lập tức"
             >
               <Sparkles size={14} aria-hidden="true" />
-              {activeExam.practiceMode ? 'Tự luyện: Bật' : 'Tự luyện'}
+              {activeExam.practiceMode ? 'Tham Ngộ: Bật' : 'Tham Ngộ'}
             </button>
 
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => setShowFormulaDrawer(true)}
-              title="Mở bảng tra cứu công thức Toán V-SAT nhanh"
+              title="Mở Bí Tịch Toán Đạo"
             >
-              <BookOpen size={14} aria-hidden="true" /> Công thức
+              <BookOpen size={14} aria-hidden="true" /> Bí Tịch Toán Đạo
             </button>
 
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => setShowScratchpad(true)}
-              title="Mở bảng nháp vẽ tay Canvas"
+              title="Mở Huyền Quang Nháp"
             >
-              <PenTool size={14} aria-hidden="true" /> Bảng nháp
+              <PenTool size={14} aria-hidden="true" /> Huyền Quang Nháp
             </button>
 
             <button
@@ -354,9 +354,9 @@ export function ExamRoom({
               type="button"
               className={`btn btn-sm ${zenMode ? 'btn-primary' : 'btn-secondary'}`}
               onClick={onToggleZenMode}
-              title="Chế độ tập trung ẩn Header/Footer (phím Z)"
+              title="Tĩnh Tâm Quyết — ẩn Header/Footer (phím Z)"
             >
-              {zenMode ? 'Thoát tập trung' : 'Tập trung'}
+              {zenMode ? 'Thoát Tĩnh Tâm' : 'Tĩnh Tâm Quyết'}
             </button>
 
             <button
@@ -370,7 +370,7 @@ export function ExamRoom({
             </button>
 
             <button type="button" className="btn btn-secondary btn-sm" onClick={onNavigateExams}>
-              <ArrowLeft size={14} aria-hidden="true" /> Kho đề
+              <ArrowLeft size={14} aria-hidden="true" /> Phúc Địa
             </button>
           </div>
         </div>
@@ -442,13 +442,13 @@ export function ExamRoom({
             {activeExam.paused ? (
               <section className="settings-card text-center !py-12 my-4">
                 <h2 className="m-0 mb-2 text-[20px] font-extrabold" style={{ color: 'var(--tx)' }}>
-                  Bài thi đang tạm dừng
+                  Đang đóng bế quan
                 </h2>
                 <p className="m-0 mb-5 text-[14px]" style={{ color: 'var(--mu)' }}>
-                  Nội dung câu hỏi được che tạm để đảm bảo công bằng thời gian làm bài.
+                  Nội dung câu hỏi được che tạm để giữ tĩnh tâm và công bằng thời gian độ kiếp.
                 </p>
                 <button type="button" className="btn btn-primary" onClick={onTogglePause}>
-                  <Play size={15} aria-hidden="true" /> Tiếp tục làm bài (phím P)
+                  <Play size={15} aria-hidden="true" /> Mở Bế Quan (phím P)
                 </button>
               </section>
             ) : (
@@ -536,11 +536,11 @@ export function ExamRoom({
               <button type="button" className="btn btn-secondary btn-sm" onClick={onTogglePause}>
                 {activeExam.paused ? (
                   <>
-                    <Play size={13} aria-hidden="true" /> Tiếp tục
+                    <Play size={13} aria-hidden="true" /> Mở Bế Quan
                   </>
                 ) : (
                   <>
-                    <Pause size={13} aria-hidden="true" /> Tạm dừng
+                    <Pause size={13} aria-hidden="true" /> Đóng Bế Quan
                   </>
                 )}
               </button>
@@ -596,7 +596,7 @@ export function ExamRoom({
                 className="btn btn-primary min-h-[44px]"
                 onClick={() => setShowSubmitModal(true)}
               >
-                <Check size={16} aria-hidden="true" /> Nộp bài ({done}/{qs.length})
+                <Check size={16} aria-hidden="true" /> Hoàn Tất Luyện Cổ ({done}/{qs.length})
               </button>
             </div>
           </aside>
@@ -615,7 +615,7 @@ export function ExamRoom({
               background: urgent ? 'var(--bad-bg)' : warning ? 'var(--warn-bg)' : 'var(--pri-soft)',
               color: urgent ? 'var(--bad)' : warning ? 'var(--warn)' : 'var(--pri)',
             }}
-            aria-label={activeExam.paused ? 'Tiếp tục tính giờ' : 'Tạm dừng tính giờ'}
+            aria-label={activeExam.paused ? 'Mở Bế Quan' : 'Đóng Bế Quan'}
           >
             {activeExam.paused ? <Play size={16} /> : <Pause size={16} />}
           </button>
@@ -627,7 +627,7 @@ export function ExamRoom({
               {formatTime(activeExam.remainingSec)}
             </div>
             <div className="text-[11px] font-semibold" style={{ color: 'var(--mu)' }}>
-              {activeExam.paused ? 'Tạm dừng' : `${done}/${qs.length} câu (${pct}%)`}
+              {activeExam.paused ? 'Đóng bế quan' : `${done}/${qs.length} câu (${pct}%)`}
             </div>
           </div>
         </div>
@@ -647,7 +647,7 @@ export function ExamRoom({
             onClick={() => setShowSubmitModal(true)}
           >
             <Check size={15} aria-hidden="true" />
-            <span>Nộp bài</span>
+            <span>Hoàn Tất</span>
           </button>
         </div>
       </div>
@@ -709,11 +709,11 @@ export function ExamRoom({
           <button type="button" className="btn btn-secondary min-h-[44px]" onClick={onTogglePause}>
             {activeExam.paused ? (
               <>
-                <Play size={15} /> Tiếp tục giờ
+                <Play size={15} /> Mở Bế Quan
               </>
             ) : (
               <>
-                <Pause size={15} /> Tạm dừng
+                <Pause size={15} /> Đóng Bế Quan
               </>
             )}
           </button>
@@ -725,7 +725,7 @@ export function ExamRoom({
               setShowSubmitModal(true);
             }}
           >
-            <Check size={15} /> Nộp bài
+            <Check size={15} /> Hoàn Tất Luyện Cổ
           </button>
         </div>
       </ModalDialog>
@@ -737,18 +737,18 @@ export function ExamRoom({
         ariaLabelledBy="submit-modal-title"
       >
         <h1 id="submit-modal-title" className="dialog-title">
-          Xác nhận nộp bài?
+          Kết Thúc Độ Kiếp?
         </h1>
         <p className="m-0 mb-3 text-[14.5px]" style={{ color: 'var(--tx-2)' }}>
-          Bạn đã trả lời <strong>{done}/{qs.length}</strong> câu hỏi ({pct}%).{' '}
+          Đạo hữu đã trả lời <strong>{done}/{qs.length}</strong> câu hỏi ({pct}%).{' '}
           {incompleteList.length > 0
             ? `Còn ${incompleteList.length} câu chưa làm hoặc chưa đủ ý. `
-            : 'Bạn đã hoàn thành đủ tất cả các ý! '}
-          {flaggedSet.size > 0 && `Có ${flaggedSet.size} câu đang gắn cờ xem lại. `}
-          Hệ thống sẽ chấm điểm tự động ngay sau khi nộp.
+            : 'Đã hoàn thành đủ tất cả các ý! '}
+          {flaggedSet.size > 0 && `Có ${flaggedSet.size} câu đang Đánh Ấn xem lại. `}
+          Thiên đạo sẽ chấm điểm và ngưng tụ Chân/Tiên Nguyên ngay sau khi kết thúc.
         </p>
         {incompleteList.length > 0 && (
-          <div className="mb-4 p-3 rounded-xl max-h-[150px] overflow-y-auto" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+          <div className="mb-4 p-3 rounded-xl max-h-[150px] overflow-y-auto" style={{ background: 'var(--surface-2)', border: '1px solid var(--bd)' }}>
             <div className="text-[12px] font-bold mb-2" style={{ color: 'var(--warn)' }}>
               Bấm vào câu để nhảy nhanh tới bổ sung:
             </div>
@@ -773,7 +773,7 @@ export function ExamRoom({
             autoFocus
             onClick={() => setShowSubmitModal(false)}
           >
-            Tiếp tục làm
+            Tiếp tục bế quan
           </button>
           <button
             type="button"
@@ -783,7 +783,7 @@ export function ExamRoom({
               onSubmitExam();
             }}
           >
-            Nộp &amp; Chấm điểm
+            Hoàn Tất Luyện Cổ
           </button>
         </div>
       </ModalDialog>

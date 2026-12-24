@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowRight,
   Award,
@@ -14,6 +14,7 @@ import {
   Flame,
   Link2,
   Play,
+  RefreshCw,
   RotateCcw,
   Shuffle,
   Upload,
@@ -34,13 +35,16 @@ import type {
 import { convertVsatTo10, formatPercent, formatScore10Vi, getMasteryTier } from '../utils/grader';
 import { getAvailableTopics } from '../data/exams';
 import { computeAchievements } from '../utils/exportUtils';
-import { MiniScoreBars, ScoreRing } from './ScoreCharts';
+import { GU_QUOTES, getRandomGuQuoteIndex } from '../data/guQuotes';
+import { RANK_TIERS, type RankInfo } from '../utils/rank';
+import { ScoreRing } from './ScoreCharts';
 
 interface ExamsPageProps {
   exams: VsatExam[];
   attempts: AttemptRecord[];
   activeExam: ActiveExamState | null;
   streak: StudyStreak;
+  rankInfo: RankInfo;
   settings: AppSettings;
   isAdmin: boolean;
   searchQuery: string;
@@ -167,7 +171,7 @@ function ExamCard({
           className={`btn flex-1 min-h-[44px] ${st ? 'btn-brand' : 'btn-primary'}`}
           onClick={() => onStartExam(exam.id)}
         >
-          {st ? 'Luyện lại đề này' : 'Làm bài ngay'}
+          {st ? 'Tái Độ Kiếp' : 'Nhập Không Khiếu'}
           <ArrowRight size={15} aria-hidden="true" />
         </button>
       </div>
@@ -233,6 +237,7 @@ export function ExamsPage({
   attempts,
   activeExam,
   streak,
+  rankInfo,
   settings,
   isAdmin,
   searchQuery,
@@ -263,6 +268,22 @@ export function ExamsPage({
   const topics = useMemo(() => getAvailableTopics(exams), [exams]);
   const [selectedTopic, setSelectedTopic] = useState<string>(() => topics[0]?.topic || '');
   const achievements = useMemo(() => computeAchievements(attempts, streak), [attempts, streak]);
+  const [quoteIndex, setQuoteIndex] = useState<number | null>(null);
+  const [quoteVersion, setQuoteVersion] = useState<number>(0);
+
+  useEffect(() => {
+    setQuoteIndex(getRandomGuQuoteIndex());
+  }, []);
+
+  const currentQuote = quoteIndex !== null ? GU_QUOTES[quoteIndex] : null;
+  const handleNextQuote = () => {
+    setQuoteIndex((prev) => getRandomGuQuoteIndex(prev));
+    setQuoteVersion((v) => v + 1);
+  };
+  const apertureStyle = useMemo(
+    () => ({ '--tier-color': rankInfo.tier.color } as CSSProperties),
+    [rankInfo.tier.color]
+  );
   const weeklyCount = useMemo(() => {
     const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
     return attempts.filter((a) => (a.submittedTs || 0) >= weekAgo).length;
@@ -320,11 +341,6 @@ export function ExamsPage({
     : '—';
   const bestScore = attempts.length ? Math.max(...attempts.map((a) => a.score)) : '—';
 
-  const recentBars = [...attempts]
-    .slice(0, 8)
-    .reverse()
-    .map((a) => ({ label: a.examTitle, score: a.score, maxScore: a.maxScore }));
-
   // Recommend next unattempted exam
   const nextRecommended =
     visibleCatalog.find((e) => !e.hidden && !examStatsMap.has(e.id)) ||
@@ -355,19 +371,43 @@ export function ExamsPage({
       {/* Astryx Butter Split Hero + Warm-White Progress Hub */}
       <section className="hero-grid" aria-label="Tổng quan phòng luyện đề">
         <div ref={heroRef} className="hero-banner anim-enter">
-          {/* Scroll-linked Song Ngư LTL watermark medallion */}
-          <div className="hero-medallion hero-medallion-spin" aria-hidden="true">
-            <div className="hero-medallion-ring" />
+          {/* Slow rotating formation ring + Song Ngư LTL emblem */}
+          <div className="hero-medallion" aria-hidden="true">
+            <div className="hero-medallion-ring gu-spin" />
             <img src={WM_EMBLEM_URL} alt="" />
           </div>
 
           <div className="hero-content">
             <div className="hero-kicker">
               <span className="hero-kicker-rule" aria-hidden="true" />
-              <span>Cấu trúc mới 2027 · Thang điểm 150</span>
+              <span>Toán Đạo Cổ Sư · V-SAT 2027 · Thang 150</span>
             </div>
             <h1 className="hero-title">{settings.heroTitle}</h1>
             <p className="hero-desc">{settings.heroDesc}</p>
+            <div className="gu-quote-strip max-w-2xl" role="note" aria-label="Danh ngôn tu luyện">
+              {currentQuote ? (
+                <figure key={quoteVersion} className="gu-quote-fade m-0">
+                  <blockquote className="gu-quote-text m-0">
+                    “{currentQuote.text}”
+                  </blockquote>
+                  <figcaption className="gu-quote-footer">
+                    <span className="gu-quote-speaker">— {currentQuote.speaker}</span>
+                    <button
+                      type="button"
+                      className="gu-quote-refresh"
+                      onClick={handleNextQuote}
+                      aria-label="Đổi câu trích dẫn khác"
+                      title="Đổi câu khác"
+                    >
+                      <RefreshCw size={12} aria-hidden="true" />
+                      <span>Đổi câu khác</span>
+                    </button>
+                  </figcaption>
+                </figure>
+              ) : (
+                <div className="gu-quote-placeholder" aria-hidden="true" />
+              )}
+            </div>
           </div>
 
           <div className="space-y-4 relative z-[1]">
@@ -379,8 +419,8 @@ export function ExamsPage({
                   onClick={() => onStartExam(nextRecommended.id)}
                 >
                   {examStatsMap.has(nextRecommended.id)
-                    ? `Luyện lại ${nextRecommended.isCustom ? 'đề JSON' : `Đề ${nextRecommended.num}`}`
-                    : `Bắt đầu ${nextRecommended.isCustom ? 'đề JSON' : `Đề ${nextRecommended.num}`}`}
+                    ? `Tái Độ Kiếp ${nextRecommended.isCustom ? 'Bí Cảnh JSON' : `Đề ${nextRecommended.num}`}`
+                    : `Nhập Không Khiếu ${nextRecommended.isCustom ? 'JSON' : `Đề ${nextRecommended.num}`}`}
                   <ArrowRight size={15} aria-hidden="true" />
                 </button>
               )}
@@ -391,7 +431,7 @@ export function ExamsPage({
                   className="btn btn-hero-ghost"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <Upload size={15} aria-hidden="true" /> Nhập file JSON
+                  <Upload size={15} aria-hidden="true" /> Nạp bí cảnh JSON
                 </button>
               ) : (
                 <button
@@ -399,89 +439,118 @@ export function ExamsPage({
                   className="btn btn-hero-ghost"
                   onClick={() => onNavigate('/history')}
                 >
-                  <Award size={15} aria-hidden="true" /> Xem lịch sử ({attempts.length})
+                  <Award size={15} aria-hidden="true" /> Mở Điển Tịch ({attempts.length})
                 </button>
               )}
             </div>
 
             <div className="hero-meta-strip">
               <span className="hero-meta-item">
-                <BookOpen size={14} aria-hidden="true" /> {visibleCatalog.length} đề thi
+                <BookOpen size={14} aria-hidden="true" /> {visibleCatalog.length} bí cảnh
               </span>
               <span className="hero-meta-item">
                 <List size={14} aria-hidden="true" /> {totalQuestions} câu hỏi tuyển chọn
               </span>
               <span className="hero-meta-item">
-                <Clock size={14} aria-hidden="true" /> {settings.defaultDurationMinutes} phút / đề
+                <Clock size={14} aria-hidden="true" /> {settings.defaultDurationMinutes} phút / kỳ
               </span>
               <span className="hero-sig">{settings.brandSub}</span>
             </div>
           </div>
         </div>
 
-        <aside className="progress-hub anim-enter anim-delay-1" aria-label="Tiến độ luyện tập của bạn">
+        <aside
+          className="progress-hub gu-frame aperture-hub anim-enter anim-delay-1"
+          style={apertureStyle}
+          aria-label="Không Khiếu Tu Luyện"
+        >
           <div className="hub-header">
-            <div>
-              <h2 className="hub-title">Tiến độ luyện tập</h2>
+            <div className="min-w-0">
+              <h2 className="hub-title">Không Khiếu Tu Luyện</h2>
               <div className="hub-sub">
-                {attempts.length > 0
-                  ? `Trung bình ${avgPct}% thang điểm tối đa`
-                  : 'Bắt đầu đề đầu tiên để theo dõi năng lực'}
+                {rankInfo.tier.essenceName} · {rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName}
               </div>
             </div>
-            {attempts.length > 0 && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => onNavigate('/history')}
-              >
-                Chi tiết
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm shrink-0"
+              onClick={() => onNavigate('/history')}
+            >
+              Điển Tịch
+            </button>
           </div>
 
-          <div className="hub-ring-row">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="aperture-rank-pill">
+              <span aria-hidden="true">{rankInfo.tier.icon}</span>
+              <span>{rankInfo.fullLabel}</span>
+            </span>
+            <span className="text-[0.74rem] font-bold tabular-nums" style={{ color: 'var(--mu)' }}>
+              {rankInfo.nextTier
+                ? `Còn ${rankInfo.tuViToNext.toLocaleString('vi-VN')} ${rankInfo.energyName}`
+                : 'Đã đạt đỉnh phong'}
+            </span>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between text-[0.72rem] font-bold mb-1.5" style={{ color: 'var(--tx-2)' }}>
+              <span>
+                {rankInfo.nextTier
+                  ? `Tới ${rankInfo.nextTier.name}`
+                  : 'Cửu Chuyển Vô Thượng'}
+              </span>
+              <span className="tabular-nums" style={{ color: rankInfo.tier.color }}>
+                {rankInfo.progressPct}%
+              </span>
+            </div>
+            <div className="progress-track !h-[9px]">
+              <div
+                className="aperture-bar-fill"
+                style={{ width: `${Math.max(rankInfo.tuVi > 0 ? 4 : 0, rankInfo.progressPct)}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="tier-roadmap" aria-label="Lộ trình 10 bậc chuyển">
+            {RANK_TIERS.map((t) => {
+              const isCurrent = t.rank === rankInfo.tier.rank;
+              const isUnlocked = t.rank < rankInfo.tier.rank;
+              const shortLabel = t.rank === 0 ? 'Phàm' : t.rank === 9 ? 'Cửu' : `${t.rank} Chuyển`;
+              return (
+                <div
+                  key={t.rank}
+                  className={`tier-node ${isCurrent ? 'is-current' : isUnlocked ? 'is-unlocked' : 'is-locked'}`}
+                  style={isCurrent ? ({ '--tier-color': t.color } as CSSProperties) : undefined}
+                  title={`${t.name} (${t.minTuVi} ${t.rank >= 6 ? 'Tiên Nguyên' : 'Chân Nguyên'})`}
+                >
+                  <span className="text-[0.95rem] leading-none" aria-hidden="true">{t.icon}</span>
+                  <span className="tier-node-label">{shortLabel}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hub-ring-row !gap-3 pt-2" style={{ borderTop: '1px solid var(--bd)' }}>
             <ScoreRing
               value={practicedCount}
               max={Math.max(1, visibleCatalog.length)}
-              size={108}
-              strokeWidth={10}
+              size={66}
+              strokeWidth={7}
               primaryText={`${practicedCount}/${visibleCatalog.length}`}
-              secondaryText="đề đã làm"
-              color={practicedCount > 0 ? 'var(--ok-solid)' : 'var(--pri-solid)'}
-              ariaLabel={`Đã luyện ${practicedCount} trên tổng số ${visibleCatalog.length} đề`}
+              secondaryText="bí cảnh"
+              color={rankInfo.tier.color}
+              ariaLabel={`Đã khai phá ${practicedCount} trên tổng số ${visibleCatalog.length} bí cảnh`}
             />
-
-            <div className="hub-kpis">
-              <div className="mini-kpi">
-                <div className="mini-kpi-val is-ok">{bestScore}</div>
-                <div className="mini-kpi-lbl">Điểm cao nhất</div>
+            <div className="hub-kpis !gap-1.5">
+              <div className="mini-kpi !py-1.5 !px-2.5">
+                <div className="mini-kpi-val is-ok !text-[1.05rem]">{bestScore}</div>
+                <div className="mini-kpi-lbl !text-[0.68rem]">Đỉnh cao</div>
               </div>
-              <div className="mini-kpi">
-                <div className="mini-kpi-val">{avgScore}</div>
-                <div className="mini-kpi-lbl">Điểm trung bình</div>
-              </div>
-              <div className="mini-kpi">
-                <div className="mini-kpi-val">{attempts.length}</div>
-                <div className="mini-kpi-lbl">Lượt nộp bài</div>
-              </div>
-              <div className="mini-kpi">
-                <div className="mini-kpi-val is-warn">{unattemptedCount}</div>
-                <div className="mini-kpi-lbl">Đề chưa làm</div>
+              <div className="mini-kpi !py-1.5 !px-2.5">
+                <div className="mini-kpi-val !text-[1.05rem]">{avgScore}</div>
+                <div className="mini-kpi-lbl !text-[0.68rem]">Trung bình</div>
               </div>
             </div>
-          </div>
-
-          <div className="hub-spark">
-            <div className="min-w-0">
-              <div className="text-[0.74rem] font-bold" style={{ color: 'var(--tx-2)' }}>
-                Xu hướng gần đây
-              </div>
-              <div className="text-[0.72rem]" style={{ color: 'var(--mu)' }}>
-                {attempts.length > 0 ? `${Math.min(8, attempts.length)} lượt nộp mới nhất` : 'Chưa có lượt nộp'}
-              </div>
-            </div>
-            <MiniScoreBars values={recentBars} />
           </div>
         </aside>
       </section>
@@ -618,11 +687,11 @@ export function ExamsPage({
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]" style={{ color: 'var(--mu)' }}>
             {streak.current > 0 && (
               <span className="chip chip-warn inline-flex items-center gap-1">
-                <Flame size={12} aria-hidden="true" /> Chuỗi {streak.current} ngày (Kỷ lục: {streak.best})
+                <Flame size={12} aria-hidden="true" /> Bế Quan {streak.current} Ngày (Kỷ lục: {streak.best})
               </span>
             )}
             <span className={`chip ${weeklyCount >= 3 ? 'chip-ok' : 'chip-neutral'}`}>
-              Mục tiêu tuần: {Math.min(weeklyCount, 3)}/3 đề
+              Định Mức Tuần: {Math.min(weeklyCount, 3)}/3 Bí Cảnh
             </span>
             {daysUntilExam && (
               <span className="chip chip-blue">Còn {daysUntilExam} ngày tới V-SAT 2027</span>
@@ -636,9 +705,9 @@ export function ExamsPage({
               onChange={(e) => setSortMode(e.target.value as ExamSortMode)}
             >
               <option value="default">Mặc định</option>
-              <option value="unattempted">Chưa làm trước</option>
+              <option value="unattempted">Chưa khai phá trước</option>
               <option value="lowest">Điểm thấp nhất trước</option>
-              <option value="newest">Đề tùy chỉnh mới nhất</option>
+              <option value="newest">Bí cảnh mới nhất</option>
             </select>
           </label>
         </div>
@@ -646,47 +715,47 @@ export function ExamsPage({
         {activeExam && (
           <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3" style={{ background: 'var(--butter)', border: '1.5px solid var(--ltl-bd)' }}>
             <div className="text-[13.5px]" style={{ color: 'var(--tx)' }}>
-              <strong>Bạn đang có bài làm dở:</strong>{' '}
+              <strong>Đạo hữu đang bế quan dở:</strong>{' '}
               {activeExam.virtualExam?.title || exams.find((e) => e.id === activeExam.examId)?.title || activeExam.examId}
             </div>
             <div className="flex items-center gap-2">
               <button type="button" className="btn btn-primary btn-sm" onClick={onResumeExam}>
-                <Play size={13} aria-hidden="true" /> Tiếp tục làm bài
+                <Play size={13} aria-hidden="true" /> Tiếp Tục Bế Quan
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onDiscardActiveExam}>
-                Hủy bài dở
+                Tán Bỏ Tàn Cuộc
               </button>
             </div>
           </div>
         )}
 
-        <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2" style={{ background: 'var(--bg-2)', border: '1px solid var(--bd)' }}>
+        <div className="mb-4 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-2" style={{ background: 'var(--surface-2)', border: '1px solid var(--bd)' }}>
           <div className="text-[13px] font-bold" style={{ color: 'var(--tx)' }}>
-            Luyện nhanh thông minh:
+            Pháp môn tu luyện nhanh:
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" className="btn btn-primary btn-sm" onClick={onStartRandomExam}>
-              <Shuffle size={13} aria-hidden="true" /> Đề trộn 25 câu
+              <Shuffle size={13} aria-hidden="true" /> Vô Định Phúc Địa
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={onStartMiniExam}>
-              <Clock size={13} aria-hidden="true" /> Đề mini 15p
+              <Clock size={13} aria-hidden="true" /> Tiểu Bí Cảnh 15p
             </button>
             {attempts.length > 0 && (
               <button type="button" className="btn btn-warn-soft btn-sm" onClick={onStartWrongReview}>
-                <RotateCcw size={13} aria-hidden="true" /> Sổ tay câu sai
+                <RotateCcw size={13} aria-hidden="true" /> Tàn Phương Cần Phá
               </button>
             )}
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('tf')}>
-              Luyện Đ/S
+              Chân Giả Pháp
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('mcq')}>
-              Luyện TN
+              Tứ Tượng Trận
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('match')}>
-              Luyện Ghép cột
+              Liên Hoàn Cổ Trận
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => onStartPartPractice('short')}>
-              Luyện TLN
+              Độc Đạo Giải
             </button>
             {topics.length > 0 && (
               <div className="inline-flex items-center gap-1">
@@ -806,8 +875,8 @@ export function ExamsPage({
           </div>
         </div>
         <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--bd)' }}>
-          <h3 className="m-0 mb-2 text-[14px] font-bold" style={{ color: 'var(--tx)' }}>
-            Huy hiệu thành tích ({achievements.filter((a) => a.unlocked).length}/{achievements.length})
+          <h3 className="m-0 mb-2 text-[14px] font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--pri)' }}>
+            Bản Mệnh Cổ Trùng ({achievements.filter((a) => a.unlocked).length}/{achievements.length})
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
             {achievements.map((b) => (

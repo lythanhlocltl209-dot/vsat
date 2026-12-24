@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react';
 import { BookOpen, History, Moon, Search, Shield, ShieldCheck, Sun, Type } from 'lucide-react';
 import { WM_EMBLEM_URL } from '../data/watermarks';
 import type { FontScale, ThemeMode } from '../types/vsat';
+import type { RankInfo } from '../utils/rank';
 
 interface HeaderProps {
   route: string;
@@ -11,6 +13,7 @@ interface HeaderProps {
   isAdmin: boolean;
   theme: ThemeMode;
   fontScale: FontScale;
+  rankInfo: RankInfo;
   onNavigate: (route: string) => void;
   onToggleTheme: () => void;
   onCycleFontScale: () => void;
@@ -33,6 +36,7 @@ export function Header({
   isAdmin,
   theme,
   fontScale,
+  rankInfo,
   onNavigate,
   onToggleTheme,
   onCycleFontScale,
@@ -46,6 +50,8 @@ export function Header({
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-color-scheme: dark)').matches;
   const renderedDark = theme === 'dark' || (theme === 'system' && systemPrefersDark);
+
+  const badgeStyle = { '--tier-color': rankInfo.tier.color } as CSSProperties;
 
   return (
     <header className="topbar no-print">
@@ -64,9 +70,11 @@ export function Header({
           <span className="brand-text">
             <span className="brand-title">
               <span className="brand-title-glyph" aria-hidden="true">▸</span>
-              <span>{brandTitle}</span>
+              <span className="truncate max-w-[160px] sm:max-w-[220px]">{brandTitle}</span>
             </span>
-            <span className="brand-sub">{brandSub}</span>
+            <span className="ltl-seal !text-[0.65rem] !py-[1px] !px-[6px] mt-0.5 self-start">
+              {brandSub}
+            </span>
           </span>
         </a>
 
@@ -77,10 +85,11 @@ export function Header({
               className="nav-btn"
               aria-current={isExams ? 'page' : undefined}
               onClick={() => onNavigate('/exams')}
-              aria-label="Kho đề"
+              aria-label="Phúc Địa Truyền Thừa"
+              title="Phúc Địa Truyền Thừa"
             >
               <BookOpen size={15} aria-hidden="true" />
-              <span className="nav-label">Kho đề</span>
+              <span className="nav-label">Phúc Địa Truyền Thừa</span>
               <span className="badge-count">{totalExams}</span>
             </button>
 
@@ -89,10 +98,11 @@ export function Header({
               className="nav-btn"
               aria-current={isHist ? 'page' : undefined}
               onClick={() => onNavigate('/history')}
-              aria-label="Lịch sử làm bài"
+              aria-label="Điển Tịch"
+              title="Điển Tịch Tu Luyện"
             >
               <History size={15} aria-hidden="true" />
-              <span className="nav-label">Lịch sử</span>
+              <span className="nav-label">Điển Tịch</span>
               <span className="badge-count">{totalAttempts}</span>
             </button>
 
@@ -101,25 +111,37 @@ export function Header({
               className={`nav-btn ${isAdmin ? 'nav-btn-admin-on' : ''}`}
               aria-current={isAdminRoute ? 'page' : undefined}
               onClick={() => onNavigate('/admin')}
-              aria-label={isAdmin ? 'Trang quản trị (đã mở khóa)' : 'Đăng nhập quản trị'}
-              title={isAdmin ? 'Bảng quản trị Admin' : 'Quyền quản trị viên'}
+              aria-label={isAdmin ? 'Trưởng Lão (đã mở khóa)' : 'Trưởng Lão'}
+              title={isAdmin ? 'Động Phủ Trưởng Lão (Admin)' : 'Quyền Trưởng Lão'}
             >
               {isAdmin ? (
                 <ShieldCheck size={15} aria-hidden="true" />
               ) : (
                 <Shield size={15} aria-hidden="true" />
               )}
-              <span className="nav-label">Quản trị</span>
+              <span className="nav-label">Trưởng Lão</span>
               {isAdmin && <span className="badge-admin">Admin</span>}
             </button>
           </nav>
 
           <button
             type="button"
+            className="hidden sm:inline-flex rank-badge-header max-w-[205px]"
+            style={badgeStyle}
+            onClick={() => onNavigate('/history')}
+            title={`Cảnh giới hiện tại: ${rankInfo.fullLabel} (${rankInfo.tuVi} ${rankInfo.energyName})`}
+            aria-label={`Cảnh giới ${rankInfo.fullLabel}, mở Điển Tịch`}
+          >
+            <span aria-hidden="true">{rankInfo.tier.icon}</span>
+            <span className="truncate">{rankInfo.fullLabel}</span>
+          </button>
+
+          <button
+            type="button"
             className="icon-btn"
             onClick={onOpenCommandPalette}
-            aria-label="Tìm nhanh đề thi (Ctrl+K)"
-            title="Tìm nhanh (Ctrl+K)"
+            aria-label="Truy Sát Bí Cảnh (Ctrl+K)"
+            title="Truy Sát Bí Cảnh (Ctrl+K)"
           >
             <Search size={16} aria-hidden="true" />
           </button>
@@ -139,7 +161,7 @@ export function Header({
             className="icon-btn"
             onClick={onToggleTheme}
             aria-label={renderedDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            title={renderedDark ? 'Giao diện sáng (Butter Light)' : 'Giao diện tối (Butter Dark)'}
+            title={renderedDark ? 'Giao diện sáng (Giấy Tuyên Thành)' : 'Giao diện tối (Huyền Lam)'}
           >
             {renderedDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>

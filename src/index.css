@@ -52,12 +52,18 @@
   --teal-soft-light: rgba(15, 118, 110, 0.09);
   --teal-soft-dark: rgba(45, 212, 191, 0.14);
 
-  /* ---- Crisp Ice-Blue (Light) & Deep Navy (Dark) ---- */
-  --bg-light: #f4f9fd;
+  /* ---- Cổ Chân Nhân Antique Gold Accents ---- */
+  --gu-gold: #c89b3c;
+  --gu-gold-soft: #f7eed6;
+  --gu-gold-dark: #e2b857;
+  --gu-gold-soft-dark: rgba(200, 155, 60, 0.14);
+
+  /* ---- Warm Xuan-Paper Cream (Light) & Deep Navy (Dark) ---- */
+  --bg-light: #fffbf2;
   --bg-dark: #081224;
-  --surface-light: rgba(255, 255, 255, 0.94);
+  --surface-light: rgba(255, 253, 248, 0.94);
   --surface-dark: rgba(15, 29, 53, 0.92);
-  --surface-solid-light: #ffffff;
+  --surface-solid-light: #fffdf8;
   --surface-solid-dark: #0f1d35;
   --surface-2-light: #f0f8fc;
   --surface-2-dark: #152847;
@@ -164,7 +170,7 @@
   --hero-accent: var(--hero-accent-light);
   --hero-rule: var(--hero-rule-light);
 
-  --topbar-bg-light: #f4f9fd;
+  --topbar-bg-light: #fffbf2;
   --topbar-bg-dark: #081224;
   --topbar-bg: var(--topbar-bg-light);
 
@@ -360,9 +366,12 @@
     color: var(--tx);
     background-color: var(--bg);
     background-image:
-      radial-gradient(ellipse 68% 46% at 12% 0%, rgba(144, 221, 242, 0.28), transparent 62%),
-      radial-gradient(ellipse 52% 42% at 92% 8%, rgba(160, 233, 248, 0.22), transparent 60%),
-      radial-gradient(ellipse 60% 48% at 85% 96%, rgba(0, 121, 188, 0.12), transparent 64%);
+      radial-gradient(ellipse 68% 46% at 12% 0%, rgba(144, 221, 242, 0.2), transparent 62%),
+      radial-gradient(ellipse 52% 42% at 92% 8%, rgba(200, 155, 60, 0.06), transparent 60%),
+      radial-gradient(rgba(120, 92, 46, 0.028) 1px, transparent 1px),
+      radial-gradient(rgba(0, 61, 142, 0.022) 1px, transparent 1px);
+    background-size: auto, auto, 26px 26px, 38px 38px;
+    background-position: 0 0, 0 0, 0 0, 13px 19px;
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
     position: relative;
@@ -888,7 +897,7 @@
 .hero-content {
   position: relative;
   z-index: 1;
-  max-width: 580px;
+  max-width: 672px;
 }
 
 /* Editorial kicker line (no pulsing dot biscuit pill!) */
@@ -3645,4 +3654,498 @@ meta[name='color-scheme'][content='dark'] ~ body .q-exam-img {
 .mcq-opt.is-eliminated {
   opacity: 0.45;
   text-decoration: line-through;
+}
+
+/* ==================== CỔ CHÂN NHÂN × LTL AESTHETICS ==================== */
+@keyframes gu-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gu-aura-pulse {
+  0%, 100% {
+    opacity: 0.52;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.025);
+  }
+}
+
+@keyframes gu-tier-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.86);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gu-spin {
+    animation: gu-spin 60s linear infinite;
+    will-change: transform;
+  }
+  .gu-aura-pulse {
+    animation: gu-aura-pulse 3.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+  .gu-tier-ring {
+    animation: gu-tier-ring 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-spin,
+  .gu-aura-pulse,
+  .gu-tier-ring {
+    animation: none !important;
+  }
+}
+
+/* Antique double border frame (outer border + inner hairline) */
+.gu-frame {
+  border: 1.5px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 52%, var(--gu-gold));
+  box-shadow:
+    inset 0 0 0 3px var(--surface-solid),
+    inset 0 0 0 4px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 34%, transparent),
+    0 12px 30px -14px color-mix(in srgb, var(--tier-color, var(--pri-solid)) 28%, transparent);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .gu-frame {
+  border-color: color-mix(in srgb, var(--tier-color, var(--gu-gold-dark)) 68%, var(--gu-gold-dark));
+  box-shadow:
+    inset 0 0 0 3px var(--surface-solid-dark),
+    inset 0 0 0 4px color-mix(in srgb, var(--tier-color, var(--gu-gold-dark)) 42%, transparent),
+    0 16px 38px -12px color-mix(in srgb, var(--tier-color, #0079bc) 36%, rgba(0, 0, 0, 0.65));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .gu-frame {
+    border-color: color-mix(in srgb, var(--tier-color, var(--gu-gold-dark)) 68%, var(--gu-gold-dark));
+    box-shadow:
+      inset 0 0 0 3px var(--surface-solid-dark),
+      inset 0 0 0 4px color-mix(in srgb, var(--tier-color, var(--gu-gold-dark)) 42%, transparent),
+      0 16px 38px -12px color-mix(in srgb, var(--tier-color, #0079bc) 36%, rgba(0, 0, 0, 0.65));
+  }
+}
+
+/* Antique thin-border seal for Lý Vân Phong – LTL */
+.ltl-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--gu-gold) 65%, var(--pri));
+  border-radius: 4px;
+  background: var(--gu-gold-soft);
+  color: var(--pri-light);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(200, 155, 60, 0.25);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .ltl-seal {
+  background: var(--gu-gold-soft-dark);
+  color: #f7e6bd;
+  border-color: rgba(226, 184, 87, 0.56);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .ltl-seal {
+    background: var(--gu-gold-soft-dark);
+    color: #f7e6bd;
+    border-color: rgba(226, 184, 87, 0.56);
+  }
+}
+
+/* Header rank badge (sm+) */
+.rank-badge-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 48%, transparent);
+  background: color-mix(in srgb, var(--tier-color, var(--gu-gold)) 11%, var(--surface-solid));
+  color: var(--tx);
+  font: 700 0.74rem/1 var(--font-serif);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-butter), box-shadow var(--dur-fast) var(--ease-butter);
+}
+.rank-badge-header:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 48%, transparent);
+}
+
+/* GU_QUOTES strip on Hero */
+@keyframes gu-quote-fade {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gu-quote-strip {
+  margin-top: 14px;
+  padding: 11px 14px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(160, 233, 248, 0.34);
+  background: rgba(8, 18, 36, 0.22);
+  color: #fff9ec;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .gu-quote-strip {
+  border-color: rgba(160, 233, 248, 0.28);
+  background: rgba(8, 18, 36, 0.36);
+  color: #f4faff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .gu-quote-strip {
+    border-color: rgba(160, 233, 248, 0.28);
+    background: rgba(8, 18, 36, 0.36);
+    color: #f4faff;
+  }
+}
+
+.gu-quote-fade {
+  animation: gu-quote-fade 280ms var(--ease-butter) both;
+}
+
+.gu-quote-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.86rem;
+  line-height: 1.54;
+  color: #fffaf0;
+  max-height: 9rem;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 233, 248, 0.42) transparent;
+}
+
+.gu-quote-text::-webkit-scrollbar {
+  width: 4px;
+}
+.gu-quote-text::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(160, 233, 248, 0.42);
+}
+
+.gu-quote-footer {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(160, 233, 248, 0.22);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.gu-quote-speaker {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #b8eefc;
+  line-height: 1.3;
+}
+
+.gu-quote-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(160, 233, 248, 0.36);
+  background: rgba(255, 255, 255, 0.09);
+  color: #e6f8fe;
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-butter),
+    border-color var(--dur-fast) var(--ease-butter),
+    color var(--dur-fast) var(--ease-butter);
+}
+.gu-quote-refresh:hover {
+  background: rgba(160, 233, 248, 0.2);
+  border-color: rgba(160, 233, 248, 0.65);
+  color: #ffffff;
+}
+.gu-quote-refresh:focus-visible {
+  outline: 2px solid #a0e9f8;
+  outline-offset: 2px;
+}
+.gu-quote-refresh svg {
+  transition: transform 260ms var(--ease-butter);
+}
+.gu-quote-refresh:hover svg {
+  transform: rotate(90deg);
+}
+
+.gu-quote-placeholder {
+  min-height: 3.4rem;
+}
+
+@media (max-width: 639px) {
+  .gu-quote-strip {
+    margin-top: 12px;
+    padding: 9px 12px 8px;
+  }
+  .gu-quote-text {
+    font-size: 0.82rem;
+    line-height: 1.48;
+    max-height: 7.4rem;
+  }
+  .gu-quote-speaker {
+    font-size: 0.71rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gu-quote-fade {
+    animation: none !important;
+  }
+  .gu-quote-refresh:hover svg {
+    transform: none;
+  }
+}
+
+/* Không Khiếu Tu Luyện aura card */
+.aperture-hub {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.aperture-hub::after {
+  content: "";
+  position: absolute;
+  inset: -40% -25% auto auto;
+  width: 240px;
+  height: 240px;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tier-color, var(--gu-gold)) 28%, transparent) 0%,
+    transparent 68%
+  );
+  opacity: 0.72;
+}
+.aperture-hub > * {
+  position: relative;
+  z-index: 1;
+}
+
+.aperture-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tier-color, var(--pri));
+  background: color-mix(in srgb, var(--tier-color, var(--gu-gold)) 13%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 42%, transparent);
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 52%, transparent);
+}
+
+.aperture-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tier-color, var(--pri-solid)) 82%, var(--gu-gold)),
+    var(--tier-color, var(--pri-solid))
+  );
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--tier-color, var(--pri-solid)) 65%, transparent);
+  transition: width 0.55s var(--ease-butter);
+}
+
+.tier-roadmap {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.tier-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  background: var(--surface-2);
+  text-align: center;
+  transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+.tier-node.is-locked {
+  opacity: 0.42;
+  filter: grayscale(0.45);
+}
+.tier-node.is-current {
+  border-color: var(--tier-color, var(--gu-gold));
+  background: color-mix(in srgb, var(--tier-color, var(--gu-gold)) 14%, var(--surface-solid));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 40%, transparent),
+    0 0 16px -4px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 68%, transparent);
+}
+.tier-node.is-unlocked {
+  border-color: color-mix(in srgb, var(--gu-gold) 45%, var(--bd));
+}
+.tier-node-label {
+  font-size: 0.63rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--tx-2);
+  white-space: nowrap;
+}
+
+/* Prominent Breakthrough Modal Aura (Phase 1 Q2: stronger glow on breakthrough!) */
+dialog.app-dialog.gu-breakthrough-dialog {
+  overflow: visible;
+  background: var(--surface-solid);
+  border: 2px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 78%, var(--gu-gold));
+  box-shadow:
+    inset 0 0 0 3px var(--surface-solid),
+    inset 0 0 0 4.5px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 48%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 52%, transparent),
+    0 0 56px 8px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 42%, transparent),
+    0 24px 60px -12px rgba(8, 18, 36, 0.72);
+}
+
+.gu-breakthrough-stage {
+  position: relative;
+  text-align: center;
+  padding: 12px 6px 4px;
+}
+
+.gu-breakthrough-emblem-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gu-breakthrough-aura {
+  position: absolute;
+  inset: -14px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--tier-color, var(--gu-gold)) 55%, transparent) 0%,
+    color-mix(in srgb, var(--gu-gold) 28%, transparent) 44%,
+    transparent 72%
+  );
+}
+
+.gu-breakthrough-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 2px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 82%, var(--gu-gold));
+  pointer-events: none;
+}
+
+.gu-breakthrough-core {
+  position: relative;
+  z-index: 1;
+  width: 78px;
+  height: 78px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.35rem;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--gu-gold-soft) 85%, #ffffff),
+    color-mix(in srgb, var(--tier-color, var(--gu-gold)) 24%, var(--surface-solid))
+  );
+  border: 2px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 72%, var(--gu-gold));
+  box-shadow: 0 0 28px -2px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 70%, transparent);
+}
+
+.gu-breakthrough-kicker {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gu-gold);
+  margin-bottom: 6px;
+}
+
+/* Result Tu Vi summary box */
+.result-tuvi-box {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--tier-color, var(--gu-gold)) 42%, var(--bd));
+  background: color-mix(in srgb, var(--tier-color, var(--gu-gold)) 8%, var(--surface-2));
+  box-shadow: 0 0 22px -12px color-mix(in srgb, var(--tier-color, var(--gu-gold)) 52%, transparent);
+}
+
+/* Heatmap tuning for Nhật Ký Bế Quan */
+.heatmap-cell.lvl-1 { background: #90ddf2; }
+.heatmap-cell.lvl-2 { background: #38bdf8; }
+.heatmap-cell.lvl-3 { background: #0079bc; }
+.heatmap-cell.lvl-4 { background: #003d8e; }
+
+/* Extra responsive rule for header rank badge */
+@media (max-width: 639px) {
+  .tier-roadmap {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .tier-node-label {
+    font-size: 0.58rem;
+  }
+}
+
+@media print {
+  .gu-frame {
+    border: 0.75pt solid #a0e9f8 !important;
+    box-shadow: none !important;
+  }
+  .gu-aura-pulse,
+  .gu-tier-ring,
+  .gu-spin,
+  .aperture-hub::after {
+    display: none !important;
+    animation: none !important;
+  }
 }

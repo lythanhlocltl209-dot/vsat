@@ -54,9 +54,9 @@ export function CommandPaletteModal({
     >
       <div className="flex items-center justify-between gap-2 mb-3">
         <h2 id="cmd-palette-title" className="dialog-title !m-0 text-[16px]">
-          Tìm nhanh đề thi &amp; lối tắt
+          Truy Sát Bí Cảnh &amp; Lối Tắt
         </h2>
-        <button type="button" className="icon-btn icon-btn-sm" onClick={handleClose} aria-label="Đóng tìm nhanh">
+        <button type="button" className="icon-btn icon-btn-sm" onClick={handleClose} aria-label="Đóng Truy Sát Bí Cảnh">
           <X size={16} aria-hidden="true" />
         </button>
       </div>
@@ -66,7 +66,7 @@ export function CommandPaletteModal({
         <input
           type="search"
           className="input pl-9"
-          placeholder="Gõ số đề, DPAD, EMPIRE..."
+          placeholder="Truy tìm số bí cảnh, DPAD, EMPIRE..."
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -82,7 +82,7 @@ export function CommandPaletteModal({
             onStartRandom();
           }}
         >
-          <Shuffle size={13} aria-hidden="true" /> Đề trộn ngẫu nhiên
+          <Shuffle size={13} aria-hidden="true" /> Vô Định Phúc Địa
         </button>
         {hasWrongQuestions && (
           <button
@@ -93,7 +93,7 @@ export function CommandPaletteModal({
               onStartWrongReview();
             }}
           >
-            <RotateCcw size={13} aria-hidden="true" /> Ôn sổ tay câu sai
+            <RotateCcw size={13} aria-hidden="true" /> Tàn Phương Cần Phá
           </button>
         )}
         <button
@@ -104,7 +104,7 @@ export function CommandPaletteModal({
             onNavigate('/history');
           }}
         >
-          <History size={13} aria-hidden="true" /> Lịch sử
+          <History size={13} aria-hidden="true" /> Điển Tịch
         </button>
         <button
           type="button"
@@ -114,7 +114,7 @@ export function CommandPaletteModal({
             onNavigate('/admin');
           }}
         >
-          <Shield size={13} aria-hidden="true" /> Quản trị
+          <Shield size={13} aria-hidden="true" /> Trưởng Lão
         </button>
       </div>
 

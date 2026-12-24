@@ -166,10 +166,10 @@ export const QuestionCard = memo(function QuestionCard({
               className={`btn btn-sm no-print !px-2 !py-1 !text-[11.5px] ${isFlagged ? 'btn-warn-soft' : 'btn-secondary'}`}
               onClick={() => onToggleFlag(numStr)}
               aria-pressed={isFlagged}
-              title={isFlagged ? 'Bỏ gắn cờ xem lại' : 'Gắn cờ xem lại (phím F)'}
+              title={isFlagged ? 'Bỏ Đánh Ấn xem lại' : 'Đánh Ấn xem lại (phím F)'}
             >
               <Flag size={12} aria-hidden="true" />
-              <span>{isFlagged ? 'Đã gắn cờ' : 'Gắn cờ'}</span>
+              <span>{isFlagged ? 'Đã Đánh Ấn' : 'Đánh Ấn'}</span>
             </button>
           )}
           {!isReview && practiceMode && (
@@ -179,7 +179,7 @@ export const QuestionCard = memo(function QuestionCard({
               onClick={() => setPracticePeek((v) => !v)}
             >
               <Eye size={12} aria-hidden="true" />
-              <span>{practicePeek ? 'Ẩn đáp án' : 'Kiểm tra câu này'}</span>
+              <span>{practicePeek ? 'Ẩn đáp án' : 'Thử Pháp'}</span>
             </button>
           )}
           {!isReview && onClearAnswer && userAnswer !== undefined && (

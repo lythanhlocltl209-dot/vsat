@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AlertCircle, CheckCircle2, Info, WifiOff } from 'lucide-react';
 import {
   buildMiniExam,
@@ -23,6 +23,7 @@ import {
 } from './utils/adminAuth';
 import { convertVsatTo10, getJokeBucketKey, gradeVsat } from './utils/grader';
 import { parseChallengeParam, type ChallengeInfo } from './utils/exportUtils';
+import { computeAttemptTuViMap, computeUserRank, type RankInfo } from './utils/rank';
 import {
   applyFontScale,
   applyThemePreference,
@@ -146,6 +147,7 @@ export default function App() {
   const [showClearDataModal, setShowClearDataModal] = useState(false);
   const [challenge, setChallenge] = useState<ChallengeInfo | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [breakthrough, setBreakthrough] = useState<{ rank: RankInfo; earned: number } | null>(null);
 
   // Shared Admin modals
   const [inspectExam, setInspectExam] = useState<VsatExam | null>(null);
@@ -168,6 +170,15 @@ export default function App() {
   const visibleHeaderExamCount = useMemo(
     () => (isAdmin ? allExams.length : allExams.filter((e) => !e.hidden).length),
     [allExams, isAdmin]
+  );
+
+  const attemptTuViMap = useMemo(
+    () => computeAttemptTuViMap(attempts).map,
+    [attempts]
+  );
+  const rankInfo = useMemo(
+    () => computeUserRank(attempts, streak),
+    [attempts, streak]
   );
 
   useHeaderScrollState();
@@ -360,28 +371,44 @@ export default function App() {
         }
       }
 
+      const prevRank = computeUserRank(attempts, streak);
+      const nextAttempts = [attempt, ...attempts];
+      const nextStreak = recordStudyStreak();
+      const nextRank = computeUserRank(nextAttempts, nextStreak);
+      const nextTuViMap = computeAttemptTuViMap(nextAttempts).map;
+      const earned = nextTuViMap.get(attempt.id)?.tuVi ?? 0;
+
       let savedOk = true;
-      setAttempts((prev) => {
-        const next = [attempt, ...prev];
-        savedOk = saveJson(STORAGE_ATTEMPTS, next);
-        return next;
+      setAttempts(() => {
+        savedOk = saveJson(STORAGE_ATTEMPTS, nextAttempts);
+        return nextAttempts;
       });
-      setStreak(recordStudyStreak());
+      setStreak(nextStreak);
       setActiveExam(null);
       setZenMode(false);
       if (!savedOk) {
         showToast('Bộ nhớ trình duyệt đã đầy — hãy tải file sao lưu và xóa bớt lịch sử cũ.', 'warn');
+      } else if (nextRank.fullLabel !== prevRank.fullLabel) {
+        setBreakthrough({ rank: nextRank, earned });
+        showToast(
+          autoTimeout
+            ? `Hết giờ! Đã đột phá ${nextRank.fullLabel}`
+            : `Đã nộp bài · ${attempt.score}/${attempt.maxScore} điểm`,
+          'success'
+        );
+      } else if (earned > 0 && attempt.maxScore > 0 && attempt.score / attempt.maxScore >= 0.9) {
+        showToast(`⚡ Lĩnh ngộ cực hạn! (+${earned} ${nextRank.energyName})`, 'success');
       } else {
         showToast(
           autoTimeout
             ? 'Hết giờ! Đã tự động chấm điểm bài làm.'
-            : `Đã nộp bài · ${attempt.score}/${attempt.maxScore} điểm`,
+            : `Đã hoàn tất · ${attempt.score}/${attempt.maxScore} điểm${earned > 0 ? ` (+${earned} ${nextRank.energyName})` : ''}`,
           'success'
         );
       }
       navigate(`/result/${attempt.id}`);
     },
-    [allExams, navigate, showToast]
+    [allExams, attempts, navigate, showToast, streak]
   );
 
   // Countdown timer active only while inside the exam room
@@ -921,6 +948,7 @@ export default function App() {
           isAdmin={isAdmin}
           theme={settings.theme}
           fontScale={fontScale}
+          rankInfo={rankInfo}
           onNavigate={navigate}
           onToggleTheme={handleToggleTheme}
           onCycleFontScale={handleCycleFontScale}
@@ -975,6 +1003,8 @@ export default function App() {
       ) : route === '/history' ? (
         <HistoryPage
           attempts={attempts}
+          rankInfo={rankInfo}
+          attemptTuViMap={attemptTuViMap}
           isAdmin={isAdmin}
           onNavigate={navigate}
           onClearHistory={handleClearHistory}
@@ -1009,6 +1039,8 @@ export default function App() {
           exam={resultExam}
           allExams={allExams}
           attempts={attempts}
+          rankInfo={rankInfo}
+          attemptTuVi={resultAttempt ? attemptTuViMap.get(resultAttempt.id) : undefined}
           settings={settings}
           isAdmin={isAdmin}
           onStartExam={handleStartExam}
@@ -1023,6 +1055,7 @@ export default function App() {
           attempts={attempts}
           activeExam={activeExam}
           streak={streak}
+          rankInfo={rankInfo}
           settings={settings}
           isAdmin={isAdmin}
           searchQuery={searchQuery}
@@ -1172,6 +1205,51 @@ export default function App() {
             Xóa đề
           </button>
         </div>
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(breakthrough)}
+        onClose={() => setBreakthrough(null)}
+        ariaLabelledBy="breakthrough-title"
+        className="gu-breakthrough-dialog"
+        style={breakthrough ? ({ '--tier-color': breakthrough.rank.tier.color } as CSSProperties) : undefined}
+      >
+        {breakthrough && (
+          <div className="gu-breakthrough-stage">
+            <div className="gu-breakthrough-emblem-wrap" aria-hidden="true">
+              <div className="gu-breakthrough-aura gu-aura-pulse" />
+              <div className="gu-breakthrough-ring gu-tier-ring" />
+              <div className="gu-breakthrough-core">{breakthrough.rank.tier.icon}</div>
+            </div>
+            <div className="gu-breakthrough-kicker">Thiên Địa Dị Tượng</div>
+            <h2
+              id="breakthrough-title"
+              className="dialog-title !text-[1.28rem]"
+              style={{ color: breakthrough.rank.tier.color }}
+            >
+              Độ Kiếp Thành Công — Đột Phá {breakthrough.rank.fullLabel}
+            </h2>
+            <p className="m-0 mb-5 text-[14.5px]" style={{ color: 'var(--tx-2)' }}>
+              Đạo hữu đã ngưng tụ <strong>{breakthrough.rank.tier.essenceName}</strong> (+{breakthrough.earned}{' '}
+              {breakthrough.rank.energyName}).
+            </p>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                className="btn btn-primary min-w-[180px]"
+                autoFocus
+                style={{
+                  background: breakthrough.rank.tier.color,
+                  color: '#ffffff',
+                  boxShadow: `0 0 24px -4px ${breakthrough.rank.tier.color}`,
+                }}
+                onClick={() => setBreakthrough(null)}
+              >
+                Tiếp tục tu luyện
+              </button>
+            </div>
+          </div>
+        )}
       </ModalDialog>
 
       {toast && (

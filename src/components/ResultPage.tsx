@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   ArrowLeft,
   FileDown,
@@ -36,12 +36,15 @@ import { ModalDialog } from './ModalDialog';
 import { QuestionCard } from './QuestionCard';
 import { RadarPartChart, ScoreRing } from './ScoreCharts';
 import { buildChallengeLink, exportExamToLatex, exportResultCardPng } from '../utils/exportUtils';
+import type { AttemptTuViBreakdown, RankInfo } from '../utils/rank';
 
 interface ResultPageProps {
   attempt: AttemptRecord | undefined;
   exam: VsatExam | undefined;
   allExams: VsatExam[];
   attempts: AttemptRecord[];
+  rankInfo: RankInfo;
+  attemptTuVi?: AttemptTuViBreakdown;
   settings: AppSettings;
   isAdmin: boolean;
   onStartExam: (examId: string) => void;
@@ -56,6 +59,8 @@ export function ResultPage({
   exam,
   allExams,
   attempts,
+  rankInfo,
+  attemptTuVi,
   settings,
   isAdmin,
   onStartExam,
@@ -114,7 +119,7 @@ export function ResultPage({
             Không tìm thấy kết quả bài làm.
           </p>
           <button type="button" className="btn btn-primary" onClick={() => onNavigate('/exams')}>
-            Về kho đề
+            Hồi Phúc Địa
           </button>
         </div>
       </main>
@@ -129,7 +134,7 @@ export function ResultPage({
             Đề thi này đã bị xóa khỏi danh sách JSON.
           </p>
           <button type="button" className="btn btn-primary" onClick={() => onNavigate('/history')}>
-            Về lịch sử
+            Về Điển Tịch
           </button>
         </div>
       </main>
@@ -291,8 +296,11 @@ export function ResultPage({
         </div>
       </section>
 
-      {/* Screen Result Hero with SVG Ring & 4-Part Breakdown Bars */}
-      <section className="result-hero anim-enter no-print">
+      {/* Screen Result Hero with SVG Ring, LTL Seal & Cultivation Summary */}
+      <section
+        className="result-hero gu-frame anim-enter no-print"
+        style={{ '--tier-color': rankInfo.tier.color } as CSSProperties}
+      >
         <ScoreRing
           value={graded.totalPts}
           max={graded.maxScore}
@@ -310,6 +318,7 @@ export function ResultPage({
             <span className="chip chip-butter">
               Hoàn hảo {graded.fullCorrectQs}/{qs.length} câu
             </span>
+            <span className="ltl-seal">{settings.brandSub}</span>
           </div>
           <h1
             className="m-0 mb-1 font-bold"
@@ -334,6 +343,39 @@ export function ResultPage({
           )}
           <div className="text-[0.82rem]" style={{ color: 'var(--mu)' }}>
             Thời gian: <strong>{formatTime(attempt.elapsedSec)}</strong> · Nộp lúc {attempt.submittedAt}
+          </div>
+
+          <div className="result-tuvi-box">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[0.84rem] font-bold" style={{ fontFamily: 'var(--font-serif)', color: rankInfo.tier.color }}>
+                {rankInfo.tier.icon} {rankInfo.fullLabel} · {rankInfo.tier.essenceName}
+              </span>
+              <span
+                className="text-[0.84rem] font-extrabold tabular-nums"
+                style={{ color: (attemptTuVi?.tuVi || 0) > 0 ? 'var(--ok)' : 'var(--warn)' }}
+              >
+                {(attemptTuVi?.tuVi || 0) > 0
+                  ? `+${attemptTuVi?.tuVi} ${rankInfo.energyName}`
+                  : `+0 ${rankInfo.energyName}`}
+              </span>
+            </div>
+            {(attemptTuVi?.tuVi || 0) > 0 ? (
+              <div className="text-[0.78rem] mt-1" style={{ color: 'var(--tx-2)' }}>
+                {rankInfo.nextTier ? (
+                  <>
+                    Hiện có <strong>{rankInfo.tuVi.toLocaleString('vi-VN')}</strong> {rankInfo.energyName} · còn{' '}
+                    <strong>{rankInfo.tuViToNext.toLocaleString('vi-VN')}</strong> nữa đột phá{' '}
+                    <strong>{rankInfo.nextTier.name}</strong>.
+                  </>
+                ) : (
+                  <>Đạo hữu đã đạt đỉnh phong Cửu Chuyển Tôn Giả ({rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName}).</>
+                )}
+              </div>
+            ) : (
+              <div className="text-[0.78rem] mt-1 font-semibold" style={{ color: 'var(--warn)' }}>
+                {attemptTuVi?.reasonText || 'Chưa tụ được Chân Nguyên — cần bế quan >= 2 phút và đạt điểm > 0.'}
+              </div>
+            )}
           </div>
 
           <div className="breakdown-bars">
@@ -462,17 +504,17 @@ export function ResultPage({
 
         <div className="result-actions">
           <button type="button" className="btn btn-brand" onClick={() => setShowPdfModal(true)}>
-            <FileDown size={16} aria-hidden="true" /> Xuất kết quả PDF
+            <FileDown size={16} aria-hidden="true" /> Khắc Bản In LTL
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => {
               const ok = exportResultCardPng(exam, attempt, graded, settings.brandSub);
-              onNotify(ok ? 'Đã tải thẻ ảnh kết quả PNG!' : 'Không thể tạo thẻ ảnh PNG trên trình duyệt này.');
+              onNotify(ok ? 'Đã lưu Chiến Báo PNG!' : 'Không thể tạo Chiến Báo PNG trên trình duyệt này.');
             }}
           >
-            Tải thẻ ảnh PNG
+            Lưu Chiến Báo
           </button>
           <button
             type="button"
@@ -490,17 +532,17 @@ export function ResultPage({
             onClick={() => {
               const link = buildChallengeLink(exam, graded.totalPts, graded.maxScore);
               navigator.clipboard?.writeText(link).catch(() => {});
-              onNotify('Đã sao chép link Thách đấu! Gửi cho bạn bè để thi cùng đề.');
+              onNotify('Đã sao chép Chiến Thư! Gửi cho đạo hữu để tỷ thí cùng bí cảnh.');
             }}
           >
-            Link thách đấu
+            Hạ Chiến Thư
           </button>
           <button type="button" className="btn btn-primary" onClick={() => onStartExam(exam.id)}>
-            <RotateCcw size={15} aria-hidden="true" /> Làm lại đề này
+            <RotateCcw size={15} aria-hidden="true" /> Tái Độ Kiếp
           </button>
           {incorrectCount > 0 && (
             <button type="button" className="btn btn-warn-soft" onClick={() => onRetryWrong(attempt)}>
-              <RotateCcw size={15} aria-hidden="true" /> Ôn {incorrectCount} câu sai
+              <RotateCcw size={15} aria-hidden="true" /> Phá Giải {incorrectCount} Tàn Phương
             </button>
           )}
           {lgUrl && (
@@ -514,7 +556,7 @@ export function ResultPage({
             </a>
           )}
           <button type="button" className="btn btn-secondary" onClick={() => onNavigate('/exams')}>
-            <ArrowLeft size={15} aria-hidden="true" /> Về kho đề
+            <ArrowLeft size={15} aria-hidden="true" /> Hồi Phúc Địa
           </button>
         </div>
       </section>

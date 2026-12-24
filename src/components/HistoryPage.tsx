@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { csvCell } from '../utils/adminAuth';
 import { exportSyncCode, importSyncCode } from '../utils/storage';
 import {
@@ -18,11 +18,14 @@ import {
   getMasteryTier,
 } from '../utils/grader';
 import type { AttemptRecord } from '../types/vsat';
+import type { AttemptTuViBreakdown, RankInfo } from '../utils/rank';
 import { ModalDialog } from './ModalDialog';
 import { ScoreTrendChart } from './ScoreCharts';
 
 interface HistoryPageProps {
   attempts: AttemptRecord[];
+  rankInfo: RankInfo;
+  attemptTuViMap: Map<string, AttemptTuViBreakdown>;
   isAdmin: boolean;
   onNavigate: (route: string) => void;
   onClearHistory: () => void;
@@ -31,13 +34,14 @@ interface HistoryPageProps {
 
 export function HistoryPage({
   attempts,
+  rankInfo,
+  attemptTuViMap,
   isAdmin,
   onNavigate,
   onClearHistory,
   onDeleteAttempt,
 }: HistoryPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
-  const [histQuery, setHistQuery] = useState('');
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [syncInput, setSyncInput] = useState('');
   const [syncMsg, setSyncMsg] = useState('');
@@ -159,9 +163,9 @@ export function HistoryPage({
     <main id="main-content" className="container">
       <div className="room-topbar">
         <div>
-          <h1 className="room-title">Lịch sử làm bài &amp; Tiến bộ</h1>
+          <h1 className="room-title">Điển Tịch Tu Luyện</h1>
           <div className="text-[12.5px] mt-1" style={{ color: 'var(--mu)' }}>
-            Lưu cục bộ trên trình duyệt của bạn · Xem lại bài giải &amp; xuất PDF bất cứ lúc nào
+            {rankInfo.tier.icon} <strong>{rankInfo.fullLabel}</strong> · {rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName} ({rankInfo.tier.essenceName})
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -171,27 +175,27 @@ export function HistoryPage({
             </button>
           )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSyncModal(true)}>
-            Mã đồng bộ thiết bị
+            Truyền Âm Đồng Bộ
           </button>
+          {attempts.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-danger-soft btn-sm"
+              onClick={() => setConfirmClear(true)}
+            >
+              <Trash2 size={14} aria-hidden="true" /> Xóa tất cả
+            </button>
+          )}
         </div>
-        {attempts.length > 0 && (
-          <button
-            type="button"
-            className="btn btn-danger-soft btn-sm"
-            onClick={() => setConfirmClear(true)}
-          >
-            <Trash2 size={14} aria-hidden="true" /> Xóa tất cả
-          </button>
-        )}
       </div>
 
       {attempts.length === 0 ? (
         <div className="empty-state">
           <p className="mb-3.5 font-semibold" style={{ color: 'var(--tx-2)' }}>
-            Chưa có lượt làm bài nào. Hãy hoàn thành một đề để xem thống kê và biểu đồ tiến bộ!
+            Chưa có điển tịch luyện cổ nào. Hãy nhập một bí cảnh để bắt đầu ngưng tụ Chân Nguyên!
           </p>
           <button type="button" className="btn btn-primary" onClick={() => onNavigate('/exams')}>
-            Chọn đề để bắt đầu <ArrowRight size={15} aria-hidden="true" />
+            Hồi Phúc Địa <ArrowRight size={15} aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -238,6 +242,32 @@ export function HistoryPage({
                 <div className="kpi-val">{formatDurationLabel(totalTimeSec)}</div>
                 <div className="kpi-lbl">Tổng thời gian luyện</div>
               </div>
+            </div>
+          </section>
+
+          {/* Nhật Ký Bế Quan (60-day heatmap) */}
+          <section
+            className="chart-card gu-frame"
+            style={{ '--tier-color': rankInfo.tier.color } as CSSProperties}
+            aria-label="Nhật Ký Bế Quan 60 ngày"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+              <h2 className="chart-title !m-0">Nhật Ký Bế Quan</h2>
+              <span className="text-[0.76rem] font-semibold" style={{ color: 'var(--mu)' }}>
+                60 ngày gần nhất · {rankInfo.tier.essenceName}
+              </span>
+            </div>
+            <div className="heatmap-grid" role="img" aria-label="Biểu đồ nhiệt tần suất luyện đề 60 ngày gần nhất">
+              {heatmapDays.map((cell) => {
+                const lvl = cell.count === 0 ? '' : cell.count === 1 ? 'lvl-1' : cell.count === 2 ? 'lvl-2' : cell.count === 3 ? 'lvl-3' : 'lvl-4';
+                return (
+                  <span
+                    key={cell.key}
+                    className={`heatmap-cell ${lvl}`}
+                    title={`${cell.key}: ${cell.count} lượt độ kiếp`}
+                  />
+                );
+              })}
             </div>
           </section>
 
@@ -313,6 +343,7 @@ export function HistoryPage({
                     <tr>
                       <th>Đề thi</th>
                       <th>Kết quả</th>
+                      <th>Tu Vi</th>
                       <th>Số câu tối đa</th>
                       <th>Thời gian</th>
                       <th>Ngày nộp</th>
@@ -323,6 +354,7 @@ export function HistoryPage({
                     {filtered.map((att) => {
                       const pct = formatPercent(att.score, att.maxScore);
                       const tier = getMasteryTier(att.score, att.maxScore);
+                      const tv = attemptTuViMap.get(att.id);
                       return (
                         <tr key={att.id}>
                           <td className="font-bold" style={{ color: 'var(--tx)' }}>
@@ -334,6 +366,9 @@ export function HistoryPage({
                                 {att.score}/{att.maxScore}đ ({pct}%)
                               </span>
                             </div>
+                          </td>
+                          <td className="tabular-nums font-bold" style={{ color: (tv?.tuVi || 0) > 0 ? 'var(--ok)' : 'var(--mu)' }}>
+                            {(tv?.tuVi || 0) > 0 ? `+${tv?.tuVi}` : '0'}
                           </td>
                           <td className="tabular-nums">
                             {att.fullCorrectQs}/{att.totalQ} câu
@@ -465,6 +500,67 @@ export function HistoryPage({
             }}
           >
             Xóa lịch sử
+          </button>
+        </div>
+      </ModalDialog>
+
+      {/* Truyền Âm Đồng Bộ Modal */}
+      <ModalDialog
+        open={showSyncModal}
+        onClose={() => {
+          setShowSyncModal(false);
+          setSyncMsg('');
+        }}
+        ariaLabelledBy="sync-modal-title"
+      >
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h1 id="sync-modal-title" className="dialog-title !m-0">
+            Truyền Âm Đồng Bộ
+          </h1>
+          <button
+            type="button"
+            className="icon-btn icon-btn-sm"
+            onClick={() => {
+              setShowSyncModal(false);
+              setSyncMsg('');
+            }}
+            aria-label="Đóng"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="m-0 mb-3 text-[13.5px]" style={{ color: 'var(--tx-2)' }}>
+          Sao chép mã điển tịch để mang tiến độ tu luyện sang thiết bị khác, hoặc dán mã nhận được vào ô dưới.
+        </p>
+        <div className="flex flex-wrap gap-2 mb-3">
+          <button type="button" className="btn btn-primary btn-sm" onClick={handleCopySyncCode}>
+            Sao chép mã truyền âm
+          </button>
+        </div>
+        <textarea
+          className="textarea min-h-[96px] mb-2"
+          placeholder="Dán mã Truyền Âm Đồng Bộ vào đây..."
+          value={syncInput}
+          onChange={(e) => setSyncInput(e.target.value)}
+        />
+        {syncMsg && (
+          <div className="text-[12.5px] font-semibold mb-3" style={{ color: 'var(--brand-aa)' }}>
+            {syncMsg}
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              setShowSyncModal(false);
+              setSyncMsg('');
+            }}
+          >
+            Đóng
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleApplySyncCode}>
+            Nhập Điển Tịch
           </button>
         </div>
       </ModalDialog>

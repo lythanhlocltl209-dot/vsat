@@ -208,38 +208,38 @@ export function computeAchievements(
   return [
     {
       id: 'first-step',
-      title: 'Khởi động V-SAT',
-      desc: 'Hoàn thành đề luyện đầu tiên',
+      title: 'Tửu Trùng',
+      desc: 'Hoàn tất bí cảnh luyện cổ đầu tiên',
       unlocked: attempts.length >= 1,
     },
     {
       id: 'five-exams',
-      title: 'Bền bỉ 5 đề',
-      desc: 'Luyện qua ít nhất 5 đề khác nhau',
+      title: 'Thanh Mao Hộ Vệ',
+      desc: 'Khai phá ít nhất 5 bí cảnh khác nhau',
       unlocked: distinctExams >= 5,
     },
     {
       id: 'score-100',
-      title: 'Vượt mốc 100 điểm',
+      title: 'Bạch Ngân Xá Lợi Cổ',
       desc: 'Đạt từ 100/150 điểm trở lên',
       unlocked: maxScore >= 100,
     },
     {
       id: 'score-125',
-      title: 'Cao thủ 125+',
+      title: 'Hoàng Kim Xá Lợi Cổ',
       desc: 'Đạt từ 125/150 điểm trở lên',
       unlocked: maxScore >= 125,
     },
     {
       id: 'fast-solver',
-      title: 'Tốc độ phòng thi',
-      desc: 'Hoàn thành đề 25 câu sớm hơn 15 phút',
+      title: 'Định Tiên Du',
+      desc: 'Hoàn thành bí cảnh 25 câu sớm hơn 15 phút',
       unlocked: fastFinish,
     },
     {
       id: 'streak-3',
-      title: 'Chuỗi 3 ngày liền',
-      desc: 'Duy trì luyện đề 3 ngày liên tiếp',
+      title: 'Xuân Thu Thiền',
+      desc: 'Duy trì bế quan 3 ngày liên tiếp',
       unlocked: streak.best >= 3,
     },
   ];
