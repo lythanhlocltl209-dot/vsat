@@ -204,6 +204,7 @@ export function computeAchievements(
   const distinctExams = new Set(attempts.map((a) => a.examId)).size;
   const maxScore = attempts.reduce((m, a) => Math.max(m, a.score), 0);
   const fastFinish = attempts.some((a) => a.totalQ >= 25 && a.elapsedSec > 60 && a.elapsedSec <= 75 * 60);
+  const hasPerfect150 = attempts.some((a) => a.maxScore >= 150 && a.score >= 150);
 
   return [
     {
@@ -241,6 +242,12 @@ export function computeAchievements(
       title: 'Xuân Thu Thiền',
       desc: 'Duy trì bế quan 3 ngày liên tiếp',
       unlocked: streak.best >= 3,
+    },
+    {
+      id: 'vinh-sinh-150',
+      title: 'Vĩnh Sinh · 150/150',
+      desc: 'Đạt điểm tuyệt đối 150/150 trong một kỳ V-SAT',
+      unlocked: hasPerfect150,
     },
   ];
 }

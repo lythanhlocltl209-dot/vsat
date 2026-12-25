@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản thử #10 Chử Vận Oa (Vector Đồng Bộ Mẫu #5) — V-SAT 2027 · LTL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ltl-blue: #003D8E;
+      --ltl-cyan: #A0E9F8;
+      --bg-page: #081224;
+      --bg-card: #0f1e3a;
+      --bg-card-soft: #132547;
+      --border-card: rgba(160, 233, 248, 0.22);
+      --text-main: #f3f7ff;
+      --text-muted: #9eb3d6;
+      --dur: 3.2s;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+
+    header {
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(8, 18, 36, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--ltl-blue), #125cc0);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(160, 233, 248, 0.45);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-size: 12px; font-weight: 500;
+      padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .chip-btn:hover { border-color: var(--ltl-cyan); }
+    .chip-btn.active {
+      background: var(--ltl-blue);
+      border-color: var(--ltl-cyan);
+      color: #fff;
+    }
+
+    main {
+      max-width: 900px; width: 100%;
+      margin: 28px auto; padding: 0 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .rank-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(234, 179, 8, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      color: #fef08a;
+    }
+    .card h1 { font-size: 24px; line-height: 1.3; }
+    .card p {
+      font-size: 14px; line-height: 1.65;
+      color: var(--text-muted); max-width: 670px;
+    }
+    .play-btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: linear-gradient(135deg, #713f12 0%, #ca8a04 52%, #003D8E 100%);
+      color: #fefce8;
+      border: 1px solid rgba(254, 240, 138, 0.8);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+    .play-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .status-note { font-size: 13px; color: #fef08a; opacity: 0.92; }
+
+    /* =========================================================
+       CHỬ VẬN OA — ĐỒNG BỘ 100% PHONG CÁCH VECTOR MẪU #5 (GPU 60fps)
+       ========================================================= */
+    .luck-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 46%, #261805 0%, #120b02 52%, #040200 100%);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      contain: strict;
+    }
+    .luck-overlay.playing {
+      display: flex;
+      animation: overlayFade var(--dur) linear forwards;
+    }
+    @keyframes overlayFade {
+      0%   { opacity: 0; }
+      7%   { opacity: 1; }
+      87%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .luck-stage,
+    .luck-pillar,
+    .dragon-plume,
+    .luck-stream,
+    .luck-flash,
+    .rune-outer,
+    .rune-inner,
+    .luck-aura,
+    .shock-ring,
+    .cauldron-wrap,
+    .cauldron-seams,
+    .gold-mote,
+    .calligraphy,
+    .luck-caption {
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    .calligraphy {
+      position: absolute;
+      top: 8%;
+      right: max(7%, 24px);
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: 'Noto Serif', 'Songti SC', serif;
+      font-size: clamp(24px, 4.2vw, 40px);
+      letter-spacing: 0.22em;
+      color: #fde68a;
+      text-shadow: 0 0 22px rgba(234, 179, 8, 0.78);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .luck-overlay.playing .calligraphy {
+      animation: calligFade var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes calligFade {
+      0%   { opacity: 0; transform: translate3d(0, -10px, 0); }
+      18%  { opacity: 0.95; transform: translate3d(0, 0, 0); }
+      82%  { opacity: 0.95; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(0, 8px, 0); }
+    }
+
+    /* Cột Khí Vận Hoàng Kim Thăng Hoa bùng lên từ miệng vạc */
+    .luck-pillar {
+      position: absolute;
+      bottom: 48%;
+      width: 190px;
+      height: 60vh;
+      background: linear-gradient(0deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(254, 240, 138, 0.65) 28%,
+        rgba(234, 179, 8, 0.28) 62%,
+        transparent 100%);
+      transform-origin: bottom center;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .luck-overlay.playing .luck-pillar {
+      animation: pillarAscend var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pillarAscend {
+      0%, 44% { opacity: 0; transform: scaleY(0.06) scaleX(0.32); }
+      53%     { opacity: 0.94; transform: scaleY(1.16) scaleX(1.12); }
+      78%     { opacity: 0.42; transform: scaleY(1.24) scaleX(0.84); }
+      100%    { opacity: 0; transform: scaleY(1.3) scaleX(0.36); }
+    }
+
+    /* 5 Dòng Khí Vận hút tụ vào miệng vạc */
+    .stream-wrap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .luck-stream {
+      position: absolute;
+      width: 48vmax;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, var(--sc) 68%, transparent 100%);
+      opacity: 0;
+    }
+    .luck-overlay.playing .luck-stream {
+      animation: streamPull var(--dur) cubic-bezier(0.34, 0, 0.2, 1) forwards;
+    }
+    @keyframes streamPull {
+      0%, 6%  { opacity: 0; transform: rotate(var(--ang)) translate3d(82%, 0, 0) scaleX(0.35); }
+      24%     { opacity: 0.9; transform: rotate(var(--ang)) translate3d(44%, 0, 0) scaleX(1.0); }
+      44%     { opacity: 1; transform: rotate(var(--ang)) translate3d(8%, 0, 0) scaleX(0.25); }
+      50%,100%{ opacity: 0; transform: rotate(var(--ang)) translate3d(0%, 0, 0) scaleX(0.05); }
+    }
+
+    .luck-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 46%, rgba(255, 251, 235, 0.76) 0%, rgba(250, 204, 21, 0.34) 40%, rgba(161, 98, 7, 0.1) 70%, transparent 90%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .luck-overlay.playing .luck-flash {
+      animation: flashLuck var(--dur) ease-out forwards;
+    }
+    @keyframes flashLuck {
+      0%, 44% { opacity: 0; }
+      52%     { opacity: 0.92; }
+      74%     { opacity: 0.18; }
+      100%    { opacity: 0; }
+    }
+
+    .gold-mote {
+      position: absolute;
+      width: 5.5px; height: 5.5px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fde047 55%, rgba(234, 179, 8, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .luck-overlay.playing .gold-mote {
+      animation: moteAscend var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes moteAscend {
+      0%, 44% { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.3); }
+      54%     { opacity: 1; transform: translate3d(calc(var(--dx) * 0.45), calc(var(--dy) * 0.45), 0) scale(1.2); }
+      88%     { opacity: 0.65; transform: translate3d(var(--dx), var(--dy), 0) scale(0.95); }
+      100%    { opacity: 0; transform: translate3d(var(--dx), calc(var(--dy) - 24px), 0) scale(0.35); }
+    }
+
+    .luck-stage {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 0 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .luck-overlay.playing .luck-stage {
+      animation: boilTremor var(--dur) linear forwards;
+    }
+    @keyframes boilTremor {
+      0%, 42% { transform: translate3d(0, 0, 0); }
+      45%     { transform: translate3d(-3px, 2px, 0); }
+      47%     { transform: translate3d(3px, -2px, 0); }
+      49%     { transform: translate3d(-3px, -1.5px, 0); }
+      51%     { transform: translate3d(2.5px, 2px, 0); }
+      54%,100%{ transform: translate3d(0, 0, 0); }
+    }
+
+    .luck-arena {
+      position: relative;
+      width: min(76vmin, 326px);
+      height: min(76vmin, 326px);
+      display: grid;
+      place-items: center;
+    }
+
+    .rune-outer {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+    }
+    .luck-overlay.playing .rune-outer {
+      animation: spinOuter var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes spinOuter {
+      0%   { opacity: 0; transform: scale(0.56) rotate(-32deg); }
+      26%  { opacity: 0.78; transform: scale(0.94) rotate(-6deg); }
+      52%  { opacity: 0.96; transform: scale(1.12) rotate(20deg); }
+      84%  { opacity: 0.48; transform: scale(1.24) rotate(46deg); }
+      100% { opacity: 0; transform: scale(1.38) rotate(62deg); }
+    }
+
+    .rune-inner {
+      position: absolute;
+      width: 74%;
+      height: 74%;
+      opacity: 0;
+    }
+    .luck-overlay.playing .rune-inner {
+      animation: spinInner var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes spinInner {
+      0%   { opacity: 0; transform: scale(0.5) rotate(38deg); }
+      28%  { opacity: 0.86; transform: scale(0.96) rotate(8deg); }
+      52%  { opacity: 1; transform: scale(1.14) rotate(-24deg); }
+      84%  { opacity: 0.48; transform: scale(1.25) rotate(-52deg); }
+      100% { opacity: 0; transform: scale(1.38) rotate(-68deg); }
+    }
+
+    .dragon-plume {
+      position: absolute;
+      width: 112%;
+      height: 112%;
+      opacity: 0;
+    }
+    .luck-overlay.playing .dragon-plume {
+      animation: dragonRise var(--dur) cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+    }
+    @keyframes dragonRise {
+      0%, 36% { opacity: 0; transform: scale(0.56) translate3d(0, 14px, 0); }
+      50%     { opacity: 0.94; transform: scale(1.12) translate3d(0, -8px, 0); }
+      76%     { opacity: 0.52; transform: scale(1.26) translate3d(0, -18px, 0); }
+      100%    { opacity: 0; transform: scale(1.44) translate3d(0, -28px, 0); }
+    }
+
+    .luck-aura {
+      position: absolute;
+      width: 264px; height: 264px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.6) 0%, rgba(234, 179, 8, 0.3) 44%, rgba(161, 98, 7, 0.1) 68%, transparent 82%);
+      opacity: 0;
+    }
+    .luck-overlay.playing .luck-aura {
+      animation: auraSurge var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes auraSurge {
+      0%   { opacity: 0; transform: scale(0.42); }
+      28%  { opacity: 0.78; transform: scale(0.95); }
+      52%  { opacity: 1; transform: scale(1.92); }
+      84%  { opacity: 0.42; transform: scale(2.45); }
+      100% { opacity: 0; transform: scale(2.95); }
+    }
+
+    .shock-ring {
+      position: absolute;
+      width: 82px; height: 82px;
+      border-radius: 50%;
+      border: 2px solid rgba(254, 240, 138, 0.94);
+      opacity: 0;
+    }
+    .shock-ring.s2 { border-color: rgba(234, 179, 8, 0.84); border-width: 1.5px; }
+    .shock-ring.s3 { border-color: rgba(255, 251, 235, 0.88); border-width: 1px; }
+
+    .luck-overlay.playing .shock-ring.s1 { animation: shock1 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .luck-overlay.playing .shock-ring.s2 { animation: shock2 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .luck-overlay.playing .shock-ring.s3 { animation: shock3 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes shock1 {
+      0%, 44% { opacity: 0; transform: scale(0.5); }
+      52%     { opacity: 0.94; }
+      88%     { opacity: 0; transform: scale(6.8); }
+      100%    { opacity: 0; transform: scale(7.5); }
+    }
+    @keyframes shock2 {
+      0%, 48% { opacity: 0; transform: scale(0.45); }
+      56%     { opacity: 0.85; }
+      92%     { opacity: 0; transform: scale(8.6); }
+      100%    { opacity: 0; transform: scale(9.5); }
+    }
+    @keyframes shock3 {
+      0%, 52% { opacity: 0; transform: scale(0.4); }
+      60%     { opacity: 0.78; }
+      96%     { opacity: 0; transform: scale(10.5); }
+      100%    { opacity: 0; transform: scale(11.5); }
+    }
+
+    /* Chử Vận Oa trung tâm — Vector sắc cạnh đồng bộ 100% phong cách #5 */
+    .cauldron-wrap {
+      position: relative;
+      width: 224px;
+      height: 242px;
+      opacity: 0;
+      filter: drop-shadow(0 12px 24px rgba(234, 179, 8, 0.48));
+    }
+    .luck-overlay.playing .cauldron-wrap {
+      animation: cauldronRise var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes cauldronRise {
+      0%   { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.72); }
+      24%  { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      40%  { opacity: 1; transform: translate3d(0, 4px, 0) scale(0.95); }
+      51%  { opacity: 1; transform: translate3d(0, -10px, 0) scale(1.16); }
+      82%  { opacity: 0.94; transform: translate3d(0, -8px, 0) scale(1.08); }
+      100% { opacity: 0; transform: translate3d(0, -22px, 0) scale(1.22); }
+    }
+
+    .cauldron-seams { opacity: 0.28; }
+    .luck-overlay.playing .cauldron-seams {
+      animation: seamsIgnite var(--dur) ease-in-out forwards;
+    }
+    @keyframes seamsIgnite {
+      0%   { opacity: 0.18; }
+      35%  { opacity: 0.6; }
+      51%  { opacity: 1; }
+      82%  { opacity: 0.76; }
+      100% { opacity: 0.2; }
+    }
+
+    .luck-caption {
+      max-width: 600px;
+      opacity: 0;
+    }
+    .luck-overlay.playing .luck-caption {
+      animation: captionLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes captionLife {
+      0%, 16% { opacity: 0; transform: translate3d(0, 12px, 0); }
+      34%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      82%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      100%    { opacity: 0; transform: translate3d(0, -6px, 0); }
+    }
+    .gu-title {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(14px, 2vw, 16px);
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: #fde68a;
+      margin-bottom: 9px;
+    }
+    .gu-quote {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(20px, 3.6vw, 30px);
+      font-weight: 600;
+      line-height: 1.38;
+      color: #fffbeb;
+      text-shadow: 0 0 22px rgba(234, 179, 8, 0.75);
+    }
+    .gu-sub {
+      margin-top: 9px;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(254, 240, 138, 0.82);
+    }
+
+    .skip-hint {
+      position: absolute;
+      bottom: 20px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(255, 255, 255, 0.45);
+      z-index: 5;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .luck-overlay.playing,
+      .luck-overlay.playing * {
+        animation-duration: 0.28s !important;
+      }
+      .luck-overlay.playing .luck-stage { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge serif">LTL</div>
+        <div>
+          <div class="brand-title serif">Lý Vân Phong – LTL · Cổ Thất</div>
+          <div class="brand-sub">Bản xem trước #10 — Chử Vận Oa (Vector Đồng Bộ 100% Mẫu #5)</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="speedNormal" class="chip-btn active" type="button">Chuẩn (3.2s)</button>
+        <button id="speedSlow" class="chip-btn" type="button">Soi chi tiết (4.8s)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <span class="rank-pill">Con #10 · Bậc 9 Bát Chuyển Cổ Tiên — Vận Đạo Tiên Cổ Ốc (Cự Dương Chân Truyền)</span>
+      <h1 class="serif">Chử Vận Oa (煮运锅) — Vector Đồng Bộ Mẫu #5</h1>
+      <p>
+        Vẽ lại hoàn toàn bằng <strong>vector giáp đồng–vàng sắc cạnh cùng nét thiết kế của Toàn Lực Dĩ Phó Cổ</strong> (không dùng ảnh tả thực 3D):
+        dáng đỉnh cổ hoàng gia cân đối, <strong>8 rồng vàng cách điệu sắc nét</strong> đối xứng hai tầng với <strong>8 đuôi rồng cong làm 8 chân đỡ</strong>,
+        5 viên bảo thạch <strong>Tiên Cổ hạch tâm</strong> hình lục giác và mạch quang khí vận phát sáng rực khi bùng cột Long Khí.
+      </p>
+      <button id="triggerBtn" class="play-btn" type="button">
+        <span>Thúc giục Chử Vận Oa · Nấu Luyện Thăng Hoa Khí Vận</span>
+      </button>
+      <div id="statusNote" class="status-note">Đã mở tự động 1 lần để bạn xem thử. Bấm nút trên để phát lại.</div>
+    </section>
+  </main>
+
+  <!-- OVERLAY: CHỬ VẬN OA (VECTOR ĐỒNG BỘ MẪU #5) -->
+  <div id="luckOverlay" class="luck-overlay" role="dialog" aria-modal="true" aria-label="Hiệu ứng Chử Vận Oa">
+    <div class="luck-flash" aria-hidden="true"></div>
+    <div class="luck-pillar" aria-hidden="true"></div>
+    <div class="calligraphy" aria-hidden="true">煮运锅</div>
+
+    <!-- 5 Dòng Khí Vận hút tụ vào miệng vạc -->
+    <div class="stream-wrap" aria-hidden="true">
+      <div class="luck-stream" style="--ang:-150deg;--sc:#fde047;"></div>
+      <div class="luck-stream" style="--ang:-120deg;--sc:#86efac;"></div>
+      <div class="luck-stream" style="--ang:-90deg;--sc:#ffffff;"></div>
+      <div class="luck-stream" style="--ang:-60deg;--sc:#f87171;"></div>
+      <div class="luck-stream" style="--ang:-30deg;--sc:#e879f9;"></div>
+    </div>
+
+    <!-- 8 Hạt Kim Vận thăng hoa -->
+    <span class="gold-mote" style="top:46%;left:45%;--dx:-135px;--dy:-165px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:46%;left:55%;--dx:138px;--dy:-162px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:44%;left:48%;--dx:-72px;--dy:-190px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:44%;left:52%;--dx:76px;--dy:-188px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:50%;left:44%;--dx:-168px;--dy:-90px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:50%;left:56%;--dx:170px;--dy:-88px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:42%;left:50%;--dx:-16px;--dy:-205px;" aria-hidden="true"></span>
+    <span class="gold-mote" style="top:42%;left:50%;--dx:24px;--dy:-202px;" aria-hidden="true"></span>
+
+    <div class="luck-stage">
+      <div class="luck-arena" aria-hidden="true">
+        <div class="luck-aura"></div>
+        <div class="shock-ring s1"></div>
+        <div class="shock-ring s2"></div>
+        <div class="shock-ring s3"></div>
+
+        <!-- Trận Văn Vận Đạo hai tầng -->
+        <svg class="rune-outer" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="150" cy="150" r="142" stroke="rgba(254,240,138,0.52)" stroke-width="1.2" stroke-dasharray="10 6" />
+          <circle cx="150" cy="150" r="132" stroke="rgba(234,179,8,0.58)" stroke-width="1.5" />
+          <polygon points="150,18 243,57 282,150 243,243 150,282 57,243 18,150 57,57"
+                   stroke="rgba(254,240,138,0.48)" stroke-width="1.1" fill="none" />
+          <polygon points="150,28 236,64 272,150 236,236 150,272 64,236 28,150 64,64"
+                   stroke="rgba(234,179,8,0.36)" stroke-width="0.9" fill="none" transform="rotate(22.5 150 150)" />
+        </svg>
+
+        <svg class="rune-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="110" cy="110" r="98" stroke="rgba(254,240,138,0.65)" stroke-width="1.4" />
+          <polygon points="110,16 191,158 29,158" stroke="rgba(250,204,21,0.62)" stroke-width="1.2" fill="none" />
+          <polygon points="110,204 29,62 191,62" stroke="rgba(253,224,71,0.52)" stroke-width="1.2" fill="none" />
+        </svg>
+
+        <!-- Hư Ảnh Song Long Khí Vận phía sau (cùng style plume mẫu #5) -->
+        <svg class="dragon-plume" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="plumeLuck" x1="160" y1="20" x2="160" y2="290" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.92" />
+              <stop offset="42%" stop-color="#facc15" stop-opacity="0.56" />
+              <stop offset="100%" stop-color="#854d0e" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M160 212 C 90 192, 44 134, 34 62 C 66 96, 102 114, 146 132 C 118 98, 108 58, 122 24 C 140 58, 152 88, 160 112 Z"
+                fill="url(#plumeLuck)" opacity="0.55" />
+          <path d="M160 212 C 230 192, 276 134, 286 62 C 254 96, 218 114, 174 132 C 202 98, 212 58, 198 24 C 180 58, 168 88, 160 112 Z"
+                fill="url(#plumeLuck)" opacity="0.55" />
+        </svg>
+
+        <!-- CHỬ VẬN OA — VECTOR SẮC CẠNH ĐỒNG BỘ 100% PHONG CÁCH #5 TOÀN LỰC DĨ PHÓ CỔ -->
+        <div class="cauldron-wrap">
+          <svg viewBox="0 0 240 260" width="224" height="242" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Giáp Vàng Đồng Hoàng Gia (cùng bảng sắc độ kim loại với mẫu #5) -->
+              <linearGradient id="cvoMetal" x1="58" y1="74" x2="188" y2="226" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#f5d07a" />
+                <stop offset="28%" stop-color="#b47b22" />
+                <stop offset="68%" stop-color="#5c380b" />
+                <stop offset="100%" stop-color="#281503" />
+              </linearGradient>
+              <linearGradient id="cvoBright" x1="120" y1="54" x2="120" y2="124" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef9c3" />
+                <stop offset="45%" stop-color="#eab308" />
+                <stop offset="100%" stop-color="#713f12" />
+              </linearGradient>
+              <linearGradient id="cvoLegDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#854d0e" />
+                <stop offset="100%" stop-color="#241203" />
+              </linearGradient>
+              <linearGradient id="cvoFlame" x1="120" y1="16" x2="120" y2="86" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                <stop offset="48%" stop-color="#fef08a" stop-opacity="0.88" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.95" />
+              </linearGradient>
+            </defs>
+
+            <!-- Luồng Khí Vận bốc sáng sắc nét từ miệng đỉnh -->
+            <path class="cauldron-seams" d="M84 82 L 106 46 L 120 14 L 134 46 L 156 82 Z" fill="url(#cvoFlame)" opacity="0.72" />
+
+            <!-- 4 Chân Đuôi Rồng Tầng Sau (tối hơn tạo chiều sâu 3D kiểu vector #5) -->
+            <g fill="url(#cvoLegDark)" stroke="#ca8a04" stroke-width="1.1" stroke-linejoin="round">
+              <path d="M74 188 L 54 218 L 62 232 L 72 222 L 84 194 Z" />
+              <path d="M104 198 L 96 228 L 104 240 L 112 230 L 114 200 Z" />
+              <path d="M136 198 L 144 228 L 136 240 L 128 230 L 126 200 Z" />
+              <path d="M166 188 L 186 218 L 178 232 L 168 222 L 156 194 Z" />
+            </g>
+
+            <!-- 2 Đỉnh Sừng Rồng Hậu Vệ nhô sắc nét sau vành đỉnh -->
+            <g fill="url(#cvoLegDark)" stroke="#eab308" stroke-width="1.15" stroke-linejoin="round">
+              <path d="M84 74 L 76 52 L 92 60 L 100 48 L 104 72 Z" />
+              <path d="M156 74 L 164 52 L 148 60 L 140 48 L 136 72 Z" />
+            </g>
+
+            <!-- 2 Quai Long Thủ Sắc Cạnh hai bên (hình khối góc cạnh đồng bộ cặp chân & sừng mẫu #5) -->
+            <g fill="url(#cvoBright)" stroke="#fef3c7" stroke-width="1.35" stroke-linejoin="round">
+              <!-- Quai rồng trái -->
+              <path d="M60 94 L 30 84 L 22 60 L 36 68 L 44 54 L 54 76 L 66 84 Z" />
+              <path d="M56 102 C 30 108, 24 142, 46 164 L 58 156 C 42 140, 44 118, 60 112 Z" />
+              <!-- Quai rồng phải -->
+              <path d="M180 94 L 210 84 L 218 60 L 204 68 L 196 54 L 186 76 L 174 84 Z" />
+              <path d="M184 102 C 210 108, 216 142, 194 164 L 182 156 C 198 140, 196 118, 180 112 Z" />
+            </g>
+
+            <!-- 4 Chân Đuôi Rồng Tầng Trước sắc cạnh (hợp với 4 chân sau = ĐÚNG 8 CHÂN ĐUÔI RỒNG) -->
+            <g fill="url(#cvoMetal)" stroke="#f6d198" stroke-width="1.35" stroke-linejoin="round">
+              <path d="M62 174 L 36 208 L 32 232 L 46 226 L 56 206 L 74 184 Z" />
+              <path d="M92 192 L 78 228 L 82 246 L 94 238 L 98 218 L 106 196 Z" />
+              <path d="M148 192 L 162 228 L 158 246 L 146 238 L 142 218 L 134 196 Z" />
+              <path d="M178 174 L 204 208 L 208 232 L 194 226 L 184 206 L 166 184 Z" />
+            </g>
+
+            <!-- THÂN VẠC HOÀNG KIM (dáng đỉnh cổ giáp đồng khối chắc khỏe chuẩn mẫu #5) -->
+            <path d="M56 84
+                     L 184 84
+                     C 192 112, 196 150, 182 178
+                     C 168 198, 146 206, 120 208
+                     C 94 206, 72 198, 58 178
+                     C 44 150, 48 112, 56 84 Z"
+                  fill="url(#cvoMetal)" stroke="#f6d198" stroke-width="1.6" stroke-linejoin="round" />
+
+            <!-- Vành cổ Thiết Bích bọc giáp -->
+            <path d="M50 82 L 190 82 L 184 102 C 154 110, 86 110, 56 102 Z"
+                  fill="url(#cvoBright)" stroke="#fef3c7" stroke-width="1.5" stroke-linejoin="round" />
+            <!-- Miệng vạc sắc gọn -->
+            <ellipse cx="120" cy="82" rx="70" ry="11" fill="#451a03" stroke="#fef3c7" stroke-width="1.5" />
+            <ellipse class="cauldron-seams" cx="120" cy="82" rx="54" ry="6" fill="#fef08a" />
+
+            <!-- Hoa văn giáp long văn & đường dẫn khí vận phát sáng (giống .beetle-seams mẫu #5) -->
+            <g class="cauldron-seams" stroke="#fef08a" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <path d="M120 108 L 120 204" stroke-width="1.8" />
+              <path d="M64 118 Q 120 132, 176 118" stroke-width="1.5" />
+              <path d="M62 164 Q 120 178, 178 164" stroke-width="1.4" />
+              <!-- 4 đường thân rồng chạm nổi hình học đối xứng trên thân đỉnh -->
+              <path d="M76 122 L 68 142 L 84 154 L 74 176" stroke-width="1.3" />
+              <path d="M102 126 L 94 146 L 106 160 L 98 188" stroke-width="1.3" />
+              <path d="M138 126 L 146 146 L 134 160 L 142 188" stroke-width="1.3" />
+              <path d="M164 122 L 172 142 L 156 154 L 166 176" stroke-width="1.3" />
+            </g>
+
+            <!-- 5 Viên Bảo Thạch Tiên Cổ Hạch Tâm hình thoi sắc cạnh (Cẩu Thỉ · Khí · Sát · Liên · Thì Vận) -->
+            <g stroke="#fefce8" stroke-width="1.1">
+              <polygon points="78,144 84,137 90,144 84,151" fill="#facc15" />
+              <polygon points="96,152 102,145 108,152 102,159" fill="#4ade80" />
+              <polygon points="120,136 128,147 120,158 112,147" fill="#ffffff" />
+              <polygon points="132,152 138,145 144,152 138,159" fill="#f87171" />
+              <polygon points="150,144 156,137 162,144 156,151" fill="#e879f9" />
+            </g>
+
+            <!-- Ánh phản chiếu kim loại đặc trưng của mẫu #5 -->
+            <ellipse cx="86" cy="146" rx="12" ry="28" transform="rotate(-12 86 146)" fill="#fffbeb" opacity="0.16" />
+            <ellipse cx="154" cy="146" rx="9" ry="22" transform="rotate(12 154 146)" fill="#fde68a" opacity="0.1" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="luck-caption">
+        <div class="gu-title">Chử Vận Oa</div>
+        <div class="gu-quote">“Bát Long Trấn Đỉnh · Nấu Luyện Thăng Hoa Khí Vận”</div>
+        <div class="gu-sub">Bậc 9 · Bát Chuyển Vận Đạo Tiên Cổ Ốc — Cự Dương Chân Truyền</div>
+      </div>
+    </div>
+
+    <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('luckOverlay');
+      const triggerBtn = document.getElementById('triggerBtn');
+      const speedNormalBtn = document.getElementById('speedNormal');
+      const speedSlowBtn = document.getElementById('speedSlow');
+      const statusNote = document.getElementById('statusNote');
+
+      let durationMs = 3200;
+      let timer = null;
+
+      function closeOverlay() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        overlay.classList.remove('playing');
+        statusNote.textContent = 'Chử Vận Oa đã nấu luyện và thăng hoa khí vận. Bấm nút trên để xem lại.';
+      }
+
+      function playLuck() {
+        if (overlay.classList.contains('playing')) return;
+        document.documentElement.style.setProperty('--dur', (durationMs / 1000) + 's');
+        overlay.classList.remove('playing');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            overlay.classList.add('playing');
+            timer = setTimeout(closeOverlay, durationMs);
+          });
+        });
+      }
+
+      triggerBtn.addEventListener('click', playLuck);
+      overlay.addEventListener('click', closeOverlay);
+
+      speedNormalBtn.addEventListener('click', () => {
+        durationMs = 3200;
+        speedNormalBtn.classList.add('active');
+        speedSlowBtn.classList.remove('active');
+      });
+
+      speedSlowBtn.addEventListener('click', () => {
+        durationMs = 4800;
+        speedSlowBtn.classList.add('active');
+        speedNormalBtn.classList.remove('active');
+      });
+
+      setTimeout(playLuck, 350);
+    })();
+  </script>
+</body>
+</html>

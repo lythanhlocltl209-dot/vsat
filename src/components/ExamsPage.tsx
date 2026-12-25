@@ -17,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Shuffle,
+  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -69,6 +70,7 @@ interface ExamsPageProps {
   onInspectExam: (exam: VsatExam) => void;
   onEditExam: (exam: VsatExam) => void;
   onToggleHideExam: (examId: string) => void;
+  onOpenGuPreview: () => void;
 }
 
 interface ExamCardProps {
@@ -262,6 +264,7 @@ export function ExamsPage({
   onInspectExam,
   onEditExam,
   onToggleHideExam,
+  onOpenGuPreview,
 }: ExamsPageProps) {
   const [sortMode, setSortMode] = useState<ExamSortMode>('default');
   const [simScore, setSimScore] = useState<number>(115);
@@ -491,13 +494,24 @@ export function ExamsPage({
                 {rankInfo.tier.essenceName} · {rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm shrink-0"
-              onClick={() => onNavigate('/history')}
-            >
-              Điển Tịch
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm min-h-[38px] sm:min-h-0 shrink-0"
+                onClick={onOpenGuPreview}
+                title="Xem trước hiệu ứng 11 Cổ trùng"
+              >
+                <Sparkles size={13} aria-hidden="true" />
+                <span>Xem trước Cổ trùng</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm min-h-[38px] sm:min-h-0 shrink-0"
+                onClick={() => onNavigate('/history')}
+              >
+                Điển Tịch
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -900,24 +914,44 @@ export function ExamsPage({
           <h3 className="m-0 mb-2 text-[14px] font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--pri)' }}>
             Bản Mệnh Cổ Trùng ({achievements.filter((a) => a.unlocked).length}/{achievements.length})
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-            {achievements.map((b) => (
-              <div
-                key={b.id}
-                className="p-2.5 rounded-xl text-[12px]"
-                style={{
-                  background: b.unlocked ? 'var(--butter)' : 'var(--bg-2)',
-                  border: `1px solid ${b.unlocked ? 'var(--ltl-bd)' : 'var(--bd)'}`,
-                  opacity: b.unlocked ? 1 : 0.62,
-                }}
-              >
-                <div className="font-bold" style={{ color: 'var(--tx)' }}>
-                  {b.unlocked ? '★ ' : '○ '}
-                  {b.title}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+            {achievements.map((b) => {
+              const isEternal = b.id === 'vinh-sinh-150';
+              return (
+                <div
+                  key={b.id}
+                  className="p-2.5 rounded-xl text-[12px]"
+                  style={{
+                    background: b.unlocked
+                      ? isEternal
+                        ? 'linear-gradient(135deg, rgba(244, 214, 134, 0.24), rgba(0, 61, 142, 0.12))'
+                        : 'var(--butter)'
+                      : 'var(--bg-2)',
+                    border: `1px solid ${
+                      b.unlocked
+                        ? isEternal
+                          ? 'rgba(217, 155, 42, 0.68)'
+                          : 'var(--ltl-bd)'
+                        : 'var(--bd)'
+                    }`,
+                    opacity: b.unlocked ? 1 : 0.62,
+                  }}
+                >
+                  <div
+                    className="font-bold"
+                    style={{
+                      color: b.unlocked && isEternal ? 'var(--pri)' : 'var(--tx)',
+                    }}
+                  >
+                    {b.unlocked ? '★ ' : '○ '}
+                    {b.title}
+                  </div>
+                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--mu)' }}>
+                    {b.desc}
+                  </div>
                 </div>
-                <div className="text-[11px] mt-0.5" style={{ color: 'var(--mu)' }}>{b.desc}</div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

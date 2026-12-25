@@ -8,6 +8,7 @@ import {
   Clock,
   FileCheck2,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,20 +27,24 @@ interface HistoryPageProps {
   attempts: AttemptRecord[];
   rankInfo: RankInfo;
   attemptTuViMap: Map<string, AttemptTuViBreakdown>;
+  hasPerfect150: boolean;
   isAdmin: boolean;
   onNavigate: (route: string) => void;
   onClearHistory: () => void;
   onDeleteAttempt: (attemptId: string) => void;
+  onOpenGuPreview: () => void;
 }
 
 export function HistoryPage({
   attempts,
   rankInfo,
   attemptTuViMap,
+  hasPerfect150,
   isAdmin,
   onNavigate,
   onClearHistory,
   onDeleteAttempt,
+  onOpenGuPreview,
 }: HistoryPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
   const [showSyncModal, setShowSyncModal] = useState(false);
@@ -164,24 +169,47 @@ export function HistoryPage({
     <main id="main-content" className="container">
       <div className="room-topbar">
         <div>
-          <h1 className="room-title">Điển Tịch Tu Luyện</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="room-title !m-0">Điển Tịch Tu Luyện</h1>
+            {hasPerfect150 && (
+              <span
+                className="chip"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(244, 214, 134, 0.28), rgba(0, 61, 142, 0.14))',
+                  border: '1px solid rgba(217, 155, 42, 0.65)',
+                  color: 'var(--pri)',
+                }}
+                title="Đã đạt điểm tuyệt đối 150/150 V-SAT"
+              >
+                ★ Vĩnh Sinh · 150/150
+              </span>
+            )}
+          </div>
           <div className="text-[12.5px] mt-1" style={{ color: 'var(--mu)' }}>
             {rankInfo.tier.icon} <strong>{rankInfo.fullLabel}</strong> · {rankInfo.tuVi.toLocaleString('vi-VN')} {rankInfo.energyName} ({rankInfo.tier.essenceName})
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm min-h-[38px] sm:min-h-0"
+            onClick={onOpenGuPreview}
+            title="Xem trước hiệu ứng 11 Cổ trùng"
+          >
+            <Sparkles size={13} aria-hidden="true" /> Xem trước Cổ trùng
+          </button>
           {attempts.length > 0 && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
+            <button type="button" className="btn btn-secondary btn-sm min-h-[38px] sm:min-h-0" onClick={handleExportCsv}>
               Xuất CSV
             </button>
           )}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowSyncModal(true)}>
+          <button type="button" className="btn btn-secondary btn-sm min-h-[38px] sm:min-h-0" onClick={() => setShowSyncModal(true)}>
             Truyền Âm Đồng Bộ
           </button>
           {attempts.length > 0 && (
             <button
               type="button"
-              className="btn btn-danger-soft btn-sm"
+              className="btn btn-danger-soft btn-sm min-h-[38px] sm:min-h-0"
               onClick={() => setConfirmClear(true)}
             >
               <Trash2 size={14} aria-hidden="true" /> Xóa tất cả

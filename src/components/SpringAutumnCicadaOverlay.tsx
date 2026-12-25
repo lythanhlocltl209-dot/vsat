@@ -1,30 +1,27 @@
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 
-interface SpringAutumnCicadaOverlayProps {
+export interface SpringAutumnCicadaOverlayProps {
   open: boolean;
+  /** Default animation duration in ms (2600ms slow mode from the original demo). */
   durationMs?: number;
   onComplete: () => void;
 }
 
-const DEFAULT_DURATION_MS = 2600;
-const REDUCED_MOTION_MS = 250;
+const REDUCED_DURATION_MS = 260;
 
 export function SpringAutumnCicadaOverlay({
   open,
-  durationMs = DEFAULT_DURATION_MS,
+  durationMs = 2600,
   onComplete,
 }: SpringAutumnCicadaOverlayProps) {
-  const finishedRef = useRef(false);
+  const doneRef = useRef(false);
   const timerRef = useRef<number | null>(null);
   const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
-  useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
-
-  const finishOnce = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
+  const finish = useCallback(() => {
+    if (doneRef.current) return;
+    doneRef.current = true;
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -34,49 +31,44 @@ export function SpringAutumnCicadaOverlay({
 
   useEffect(() => {
     if (!open) {
-      finishedRef.current = false;
-      if (timerRef.current !== null) {
-        window.clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+      doneRef.current = false;
       return;
     }
 
-    finishedRef.current = false;
-
+    doneRef.current = false;
     const prefersReduced =
       typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const effectiveMs = prefersReduced ? REDUCED_MOTION_MS : durationMs;
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const effectiveMs = prefersReduced ? REDUCED_DURATION_MS : durationMs;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    const handleKeyDown = (e: KeyboardEvent) => {
+    timerRef.current = window.setTimeout(finish, effectiveMs);
+
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        finishOnce();
+        finish();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-
-    timerRef.current = window.setTimeout(() => {
-      finishOnce();
-    }, effectiveMs);
+    window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-      window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
     };
-  }, [open, durationMs, finishOnce]);
+  }, [open, durationMs, finish]);
 
   if (!open) return null;
 
-  const style = { '--dur': `${durationMs / 1000}s` } as CSSProperties;
+  const style = {
+    '--cicada-dur': `${durationMs / 1000}s`,
+  } as CSSProperties;
 
   return (
     <div
@@ -84,26 +76,26 @@ export function SpringAutumnCicadaOverlay({
       style={style}
       role="dialog"
       aria-modal="true"
-      aria-label="Hiệu ứng Xuân Thu Thiền"
-      onClick={finishOnce}
+      aria-label="Hiệu ứng Xuân Thu Thiền · Nghịch Chuyển Quang Âm"
+      onClick={finish}
     >
       {/* Dòng sông Quang Âm Trường Hà */}
-      <div className="river-layer">
-        <svg className="river-svg" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true">
+      <div className="cicada-river-layer" aria-hidden="true">
+        <svg className="cicada-river-svg" viewBox="0 0 1200 700" preserveAspectRatio="none">
           <defs>
-            <linearGradient id="sat-waveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="cicadaWaveGrad1" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#a0e9f8" stopOpacity="0" />
               <stop offset="35%" stopColor="#d7cbb4" stopOpacity="0.38" />
               <stop offset="65%" stopColor="#f6e7c1" stopOpacity="0.52" />
               <stop offset="100%" stopColor="#a0e9f8" stopOpacity="0" />
             </linearGradient>
-            <linearGradient id="sat-waveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="cicadaWaveGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#ffffff" stopOpacity="0" />
               <stop offset="50%" stopColor="#a0e9f8" stopOpacity="0.35" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
           </defs>
-          <g className="river-track-1" fill="none" stroke="url(#sat-waveGrad1)" strokeLinecap="round">
+          <g className="cicada-river-track-1" fill="none" stroke="url(#cicadaWaveGrad1)" strokeLinecap="round">
             <path d="M-120 110 Q 180 86, 480 112 T 1080 105 T 1400 118" strokeWidth="1.4" />
             <path d="M-80 190 Q 240 212, 560 185 T 1180 198 T 1440 182" strokeWidth="2" />
             <path d="M-150 285 Q 200 260, 540 292 T 1120 278 T 1460 290" strokeWidth="1.3" />
@@ -111,7 +103,7 @@ export function SpringAutumnCicadaOverlay({
             <path d="M-140 520 Q 190 495, 510 526 T 1100 512 T 1440 530" strokeWidth="1.5" />
             <path d="M-100 610 Q 260 632, 620 604 T 1200 618 T 1460 605" strokeWidth="1.2" />
           </g>
-          <g className="river-track-2" fill="none" stroke="url(#sat-waveGrad2)" strokeLinecap="round">
+          <g className="cicada-river-track-2" fill="none" stroke="url(#cicadaWaveGrad2)" strokeLinecap="round">
             <path d="M-60 150 Q 260 132, 580 154 T 1220 144" strokeWidth="1" />
             <path d="M-110 350 Q 230 374, 590 344 T 1240 358" strokeWidth="1.8" />
             <path d="M-70 472 Q 250 452, 610 476 T 1260 466" strokeWidth="1.1" />
@@ -125,31 +117,25 @@ export function SpringAutumnCicadaOverlay({
 
       {/* Sóng bùng phát */}
       <div className="cicada-burst-core" aria-hidden="true" />
-      <div className="cicada-shockwave-ring ring-1" aria-hidden="true" />
-      <div className="cicada-shockwave-ring ring-2" aria-hidden="true" />
+      <div className="cicada-shockwave-ring cicada-ring-1" aria-hidden="true" />
+      <div className="cicada-shockwave-ring cicada-ring-2" aria-hidden="true" />
       <div className="cicada-screen-flash" aria-hidden="true" />
 
       {/* Hình tượng Xuân Thu Thiền */}
       <div className="cicada-stage">
-        <svg
-          className="cicada-svg"
-          viewBox="0 0 240 330"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
+        <svg className="cicada-svg" viewBox="0 0 240 330" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
-            <linearGradient id="sat-bodyWood" x1="120" y1="45" x2="120" y2="235" gradientUnits="userSpaceOnUse">
+            <linearGradient id="cicadaBodyWood" x1="120" y1="45" x2="120" y2="235" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#8c6d3b" stopOpacity="0.72" />
               <stop offset="48%" stopColor="#5d4827" stopOpacity="0.62" />
               <stop offset="100%" stopColor="#3a2e1a" stopOpacity="0.52" />
             </linearGradient>
-            <linearGradient id="sat-wingGlass" x1="120" y1="90" x2="120" y2="312" gradientUnits="userSpaceOnUse">
+            <linearGradient id="cicadaWingGlass" x1="120" y1="90" x2="120" y2="312" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#f7f2e4" stopOpacity="0.22" />
               <stop offset="55%" stopColor="#c9d9e6" stopOpacity="0.14" />
               <stop offset="100%" stopColor="#a0e9f8" stopOpacity="0.06" />
             </linearGradient>
-            <radialGradient id="sat-eyeAmber" cx="50%" cy="50%" r="50%">
+            <radialGradient id="cicadaEyeAmber" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#fffde7" />
               <stop offset="45%" stopColor="#fde047" />
               <stop offset="100%" stopColor="#eab308" />
@@ -172,13 +158,13 @@ export function SpringAutumnCicadaOverlay({
           <g>
             <path
               d="M94 58 C 102 45, 138 45, 146 58 L 149 74 C 138 80, 102 80, 91 74 Z"
-              fill="url(#sat-bodyWood)"
+              fill="url(#cicadaBodyWood)"
               stroke="#e6dcc6"
               strokeWidth="1.35"
             />
             <path
               d="M91 74 C 82 96, 82 132, 86 168 C 91 206, 105 232, 120 242 C 135 232, 149 206, 154 168 C 158 132, 158 96, 149 74 Z"
-              fill="url(#sat-bodyWood)"
+              fill="url(#cicadaBodyWood)"
               stroke="#e6dcc6"
               strokeWidth="1.35"
             />
@@ -197,14 +183,14 @@ export function SpringAutumnCicadaOverlay({
           </g>
 
           {/* Hai mắt vàng hổ phách phát sáng nổi bật */}
-          <circle className="cicada-eye" cx="95" cy="61" r="7.2" fill="url(#sat-eyeAmber)" stroke="#fff7c2" strokeWidth="0.9" />
-          <circle className="cicada-eye" cx="145" cy="61" r="7.2" fill="url(#sat-eyeAmber)" stroke="#fff7c2" strokeWidth="0.9" />
+          <circle className="cicada-eye" cx="95" cy="61" r="7.2" fill="url(#cicadaEyeAmber)" stroke="#fff7c2" strokeWidth="0.9" />
+          <circle className="cicada-eye" cx="145" cy="61" r="7.2" fill="url(#cicadaEyeAmber)" stroke="#fff7c2" strokeWidth="0.9" />
 
           {/* Cánh trái trong suốt như phiến lá có gân lưới */}
-          <g className="wing-left">
+          <g className="cicada-wing-left">
             <path
               d="M116 98 C 82 104, 58 148, 60 212 C 62 268, 86 308, 108 312 C 122 308, 128 260, 124 198 C 122 150, 120 118, 116 98 Z"
-              fill="url(#sat-wingGlass)"
+              fill="url(#cicadaWingGlass)"
               stroke="#efe7d4"
               strokeWidth="1.35"
             />
@@ -224,10 +210,10 @@ export function SpringAutumnCicadaOverlay({
           </g>
 
           {/* Cánh phải trong suốt chồng nhẹ lên như hai phiến lá */}
-          <g className="wing-right">
+          <g className="cicada-wing-right">
             <path
               d="M124 98 C 158 104, 182 148, 180 212 C 178 268, 154 308, 132 312 C 118 308, 112 260, 116 198 C 118 150, 120 118, 124 98 Z"
-              fill="url(#sat-wingGlass)"
+              fill="url(#cicadaWingGlass)"
               stroke="#efe7d4"
               strokeWidth="1.35"
             />

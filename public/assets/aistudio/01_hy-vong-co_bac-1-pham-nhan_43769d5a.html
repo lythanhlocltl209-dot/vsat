@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản thử Animation Hy Vọng Cổ — V-SAT 2027 · LTL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ltl-blue: #003D8E;
+      --ltl-cyan: #A0E9F8;
+      --bg-page: #081224;
+      --bg-card: #0f1e3a;
+      --bg-card-soft: #132547;
+      --border-card: rgba(160, 233, 248, 0.2);
+      --text-main: #f3f7ff;
+      --text-muted: #9eb3d6;
+      --dur: 2.6s;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+
+    header {
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(8, 18, 36, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--ltl-blue), #125cc0);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(160, 233, 248, 0.45);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-size: 12px; font-weight: 500;
+      padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .chip-btn:hover { border-color: var(--ltl-cyan); }
+    .chip-btn.active {
+      background: var(--ltl-blue);
+      border-color: var(--ltl-cyan);
+      color: #fff;
+    }
+
+    main {
+      max-width: 900px; width: 100%;
+      margin: 28px auto; padding: 0 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .rank-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(255, 248, 224, 0.1);
+      border: 1px solid rgba(255, 244, 204, 0.35);
+      color: #fff4d1;
+    }
+    .dot-mini {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #fff9e6;
+      box-shadow: 0 0 10px #fff4cc;
+    }
+    .card h1 { font-size: 24px; line-height: 1.3; }
+    .card p {
+      font-size: 14px; line-height: 1.65;
+      color: var(--text-muted); max-width: 620px;
+    }
+    .play-btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: linear-gradient(135deg, #1b2842 0%, #003D8E 100%);
+      color: #fff9eb;
+      border: 1px solid rgba(255, 244, 204, 0.55);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+    .play-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+
+    .status-note {
+      font-size: 13px;
+      color: #d8e5ff;
+      opacity: 0.9;
+    }
+
+    /* =========================================================
+       HY VỌNG CỔ — 100% GPU-COMPOSITED (transform & opacity only)
+       ========================================================= */
+    .hope-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 47%, #141a26 0%, #070a10 54%, #020306 100%);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      contain: strict;
+    }
+    .hope-overlay.playing {
+      display: flex;
+      animation: hopeOverlayLife var(--dur) linear forwards;
+    }
+    @keyframes hopeOverlayLife {
+      0%   { opacity: 0; }
+      10%  { opacity: 1; }
+      84%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* GPU hint for all animated layers */
+    .mist,
+    .beam,
+    .mote,
+    .orb-far,
+    .orb-aura,
+    .orb-core,
+    .halo-ring,
+    .dawn-flash,
+    .hope-caption,
+    .calligraphy {
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    /* Dark mist parting gently */
+    .mist {
+      position: absolute;
+      inset: -12%;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 36% 42% at 15% 26%, rgba(30, 38, 56, 0.62) 0%, transparent 70%),
+        radial-gradient(ellipse 38% 46% at 85% 74%, rgba(28, 36, 52, 0.68) 0%, transparent 70%),
+        radial-gradient(ellipse 32% 36% at 82% 22%, rgba(22, 28, 42, 0.48) 0%, transparent 70%),
+        radial-gradient(ellipse 34% 38% at 18% 78%, rgba(20, 26, 38, 0.52) 0%, transparent 70%);
+    }
+    .hope-overlay.playing .mist {
+      animation: mistPart var(--dur) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+    @keyframes mistPart {
+      0%   { transform: translate3d(0,0,0) scale(1); opacity: 0.92; }
+      55%  { transform: translate3d(0,0,0) scale(1.08); opacity: 0.55; }
+      100% { transform: translate3d(0,0,0) scale(1.26); opacity: 0; }
+    }
+
+    /* Lightweight GPU light streaks gliding smoothly across center */
+    .beam-wrap {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+    }
+    .beam {
+      position: absolute;
+      width: 44vmax;
+      height: 1.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,249,228,0.85) 50%, rgba(160,233,248,0) 100%);
+      opacity: 0;
+    }
+    .hope-overlay.playing .beam.b1 { animation: beamGlide1 var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .hope-overlay.playing .beam.b2 { animation: beamGlide2 var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .hope-overlay.playing .beam.b3 { animation: beamGlide3 var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .hope-overlay.playing .beam.b4 { animation: beamGlide4 var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes beamGlide1 {
+      0%   { opacity: 0; transform: rotate(22deg) translate3d(-48%, -20px, 0) scaleX(0.4); }
+      28%  { opacity: 0.72; }
+      72%  { opacity: 0.55; transform: rotate(22deg) translate3d(28%, -20px, 0) scaleX(1.1); }
+      100% { opacity: 0; transform: rotate(22deg) translate3d(58%, -20px, 0) scaleX(0.7); }
+    }
+    @keyframes beamGlide2 {
+      0%   { opacity: 0; transform: rotate(-18deg) translate3d(48%, 10px, 0) scaleX(0.4); }
+      32%  { opacity: 0.65; }
+      75%  { opacity: 0.5; transform: rotate(-18deg) translate3d(-28%, 10px, 0) scaleX(1.05); }
+      100% { opacity: 0; transform: rotate(-18deg) translate3d(-58%, 10px, 0) scaleX(0.6); }
+    }
+    @keyframes beamGlide3 {
+      0%   { opacity: 0; transform: rotate(-38deg) translate3d(-44%, -10px, 0) scaleX(0.35); }
+      36%  { opacity: 0.52; }
+      78%  { opacity: 0.38; transform: rotate(-38deg) translate3d(32%, -10px, 0) scaleX(1); }
+      100% { opacity: 0; transform: rotate(-38deg) translate3d(60%, -10px, 0) scaleX(0.5); }
+    }
+    @keyframes beamGlide4 {
+      0%   { opacity: 0; transform: rotate(6deg) translate3d(42%, -34px, 0) scaleX(0.35); }
+      34%  { opacity: 0.58; }
+      76%  { opacity: 0.42; transform: rotate(6deg) translate3d(-30%, -34px, 0) scaleX(1.15); }
+      100% { opacity: 0; transform: rotate(6deg) translate3d(-56%, -34px, 0) scaleX(0.6); }
+    }
+
+    /* Stardust motes (pure transform/opacity, no box-shadow blur animation) */
+    .mote {
+      position: absolute;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffdf4 0%, rgba(255, 244, 206, 0.5) 55%, rgba(255, 244, 206, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hope-overlay.playing .mote {
+      animation: moteDrift var(--dur) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+    @keyframes moteDrift {
+      0%   { opacity: 0; transform: translate3d(0, 0, 0) scale(0.5); }
+      25%  { opacity: 0.9; }
+      72%  { opacity: 0.55; transform: translate3d(var(--dx), var(--dy), 0) scale(1.25); }
+      100% { opacity: 0; transform: translate3d(calc(var(--dx) * 1.45), calc(var(--dy) * 1.45), 0) scale(0.4); }
+    }
+
+    /* Central stage */
+    .orb-stage {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 0 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .orb-wrap {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Far soft glow layer (replaces expensive animated box-shadow) */
+    .orb-far {
+      position: absolute;
+      width: 240px; height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 246, 212, 0.52) 0%, rgba(246, 218, 152, 0.2) 38%, rgba(160, 233, 248, 0.06) 62%, transparent 75%);
+      opacity: 0;
+    }
+    .hope-overlay.playing .orb-far {
+      animation: farBloom var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes farBloom {
+      0%   { opacity: 0; transform: scale(0.35); }
+      28%  { opacity: 0.62; transform: scale(0.85); }
+      58%  { opacity: 1; transform: scale(2.15); }
+      84%  { opacity: 0.55; transform: scale(3.4); }
+      100% { opacity: 0; transform: scale(4.2); }
+    }
+
+    /* Inner warm aura */
+    .orb-aura {
+      position: absolute;
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 252, 236, 0.92) 0%, rgba(252, 230, 174, 0.45) 42%, transparent 74%);
+      opacity: 0;
+    }
+    .hope-overlay.playing .orb-aura {
+      animation: auraLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes auraLife {
+      0%   { opacity: 0; transform: scale(0.35); }
+      25%  { opacity: 0.85; transform: scale(0.95); }
+      55%  { opacity: 1; transform: scale(2.4); }
+      82%  { opacity: 0.65; transform: scale(4.2); }
+      100% { opacity: 0; transform: scale(5.6); }
+    }
+
+    /* Fragile white core orb (static radial gradient, only transform+opacity animated) */
+    .orb-core {
+      position: relative;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 0%, #fffbe8 46%, rgba(250, 228, 172, 0.72) 74%, rgba(255, 240, 195, 0) 100%);
+      opacity: 0;
+    }
+    .hope-overlay.playing .orb-core {
+      animation: corePulse var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes corePulse {
+      0%   { opacity: 0; transform: scale(0.3); }
+      22%  { opacity: 0.95; transform: scale(0.92); }
+      44%  { opacity: 1; transform: scale(1.18); }
+      62%  { opacity: 1; transform: scale(2.1); }
+      84%  { opacity: 0.8; transform: scale(3.1); }
+      100% { opacity: 0; transform: scale(4.0); }
+    }
+
+    /* Crisp expanding rings without heavy shadow blur */
+    .halo-ring {
+      position: absolute;
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 248, 222, 0.72);
+      opacity: 0;
+    }
+    .halo-ring.r2 {
+      border-color: rgba(160, 233, 248, 0.55);
+      border-width: 1px;
+    }
+    .hope-overlay.playing .halo-ring.r1 {
+      animation: haloExpand1 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .hope-overlay.playing .halo-ring.r2 {
+      animation: haloExpand2 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes haloExpand1 {
+      0%, 40% { opacity: 0; transform: scale(0.65); }
+      52%     { opacity: 0.8; }
+      90%     { opacity: 0; transform: scale(8.8); }
+      100%    { opacity: 0; transform: scale(10); }
+    }
+    @keyframes haloExpand2 {
+      0%, 46% { opacity: 0; transform: scale(0.55); }
+      58%     { opacity: 0.65; }
+      95%     { opacity: 0; transform: scale(12); }
+      100%    { opacity: 0; transform: scale(13.5); }
+    }
+
+    /* Soft full-screen warm dawn flash */
+    .dawn-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 251, 236, 0.68) 0%, rgba(244, 226, 184, 0.24) 44%, transparent 78%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hope-overlay.playing .dawn-flash {
+      animation: dawnPeak var(--dur) cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+    @keyframes dawnPeak {
+      0%, 44% { opacity: 0; }
+      62%     { opacity: 0.78; }
+      86%     { opacity: 0.12; }
+      100%    { opacity: 0; }
+    }
+
+    /* Caption */
+    .hope-caption {
+      max-width: 560px;
+      opacity: 0;
+    }
+    .hope-overlay.playing .hope-caption {
+      animation: captionReveal var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes captionReveal {
+      0%, 14% { opacity: 0; transform: translate3d(0, 12px, 0); }
+      32%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      80%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      100%    { opacity: 0; transform: translate3d(0, -6px, 0); }
+    }
+
+    .gu-title {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(14px, 2vw, 16px);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(160, 233, 248, 0.92);
+      margin-bottom: 10px;
+    }
+    .gu-quote {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(20px, 3.6vw, 30px);
+      font-weight: 600;
+      line-height: 1.42;
+      color: #fff8e6;
+      text-shadow: 0 0 20px rgba(255, 235, 178, 0.45);
+    }
+    .gu-sub {
+      margin-top: 10px;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 244, 214, 0.68);
+    }
+
+    /* Vertical calligraphy 希望 */
+    .calligraphy {
+      position: absolute;
+      top: 9%;
+      right: max(7%, 24px);
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: 'Noto Serif', 'Songti SC', serif;
+      font-size: clamp(26px, 4.4vw, 42px);
+      letter-spacing: 0.25em;
+      color: rgba(255, 245, 214, 0.85);
+      text-shadow: 0 0 16px rgba(255, 238, 186, 0.45);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hope-overlay.playing .calligraphy {
+      animation: calligLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes calligLife {
+      0%   { opacity: 0; transform: translate3d(0, -8px, 0); }
+      20%  { opacity: 0.88; transform: translate3d(0, 0, 0); }
+      78%  { opacity: 0.88; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(0, 6px, 0); }
+    }
+
+    .skip-hint {
+      position: absolute;
+      bottom: 22px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(255, 255, 255, 0.45);
+      z-index: 4;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hope-overlay.playing,
+      .hope-overlay.playing * {
+        animation-duration: 0.28s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge serif">LTL</div>
+        <div>
+          <div class="brand-title serif">Lý Vân Phong – LTL · Cổ Thất</div>
+          <div class="brand-sub">Bản xem trước #1 — Hy Vọng Cổ (Bản tối ưu mượt 60fps)</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="speedNormal" class="chip-btn active" type="button">Chuẩn (2.6s)</button>
+        <button id="speedSlow" class="chip-btn" type="button">Chậm (4.2s)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <span class="rank-pill"><span class="dot-mini"></span>Bậc 1 · Phàm Nhân → Khai Mở Không Khiếu</span>
+      <h1 class="serif">Hy Vọng Cổ</h1>
+      <p>
+        “Hy Vọng Là Thế Gian Này Khát Vọng” — Đã tối ưu 100% bằng GPU compositing (chỉ animate
+        <code>transform</code> &amp; <code>opacity</code>, bỏ hoàn toàn repaint <code>box-shadow</code>) để chuyển động trôi êm không khựng.
+      </p>
+      <button id="triggerBtn" class="play-btn" type="button">
+        <span>Khai mở Hy Vọng Cổ · Xem Animation</span>
+      </button>
+      <div id="statusNote" class="status-note">Đã mở tự động 1 lần để bạn xem thử. Bấm nút trên để phát lại bất cứ lúc nào.</div>
+    </section>
+  </main>
+
+  <!-- OVERLAY: HY VỌNG CỔ -->
+  <div id="hopeOverlay" class="hope-overlay" role="dialog" aria-modal="true" aria-label="Hiệu ứng Hy Vọng Cổ">
+    <div class="mist" aria-hidden="true"></div>
+
+    <!-- Vệt sáng trắng mảnh lướt mượt bằng GPU -->
+    <div class="beam-wrap" aria-hidden="true">
+      <div class="beam b1"></div>
+      <div class="beam b2"></div>
+      <div class="beam b3"></div>
+      <div class="beam b4"></div>
+    </div>
+
+    <!-- Bụi sáng li ti -->
+    <span class="mote" style="top:34%;left:38%;--dx:-46px;--dy:-38px;" aria-hidden="true"></span>
+    <span class="mote" style="top:42%;left:64%;--dx:52px;--dy:-28px;" aria-hidden="true"></span>
+    <span class="mote" style="top:58%;left:34%;--dx:-58px;--dy:34px;" aria-hidden="true"></span>
+    <span class="mote" style="top:62%;left:62%;--dx:44px;--dy:46px;" aria-hidden="true"></span>
+    <span class="mote" style="top:28%;left:52%;--dx:18px;--dy:-62px;" aria-hidden="true"></span>
+    <span class="mote" style="top:68%;left:48%;--dx:-22px;--dy:54px;" aria-hidden="true"></span>
+
+    <div class="calligraphy" aria-hidden="true">希望</div>
+    <div class="dawn-flash" aria-hidden="true"></div>
+
+    <div class="orb-stage">
+      <div class="orb-wrap" aria-hidden="true">
+        <div class="orb-far"></div>
+        <div class="orb-aura"></div>
+        <div class="halo-ring r1"></div>
+        <div class="halo-ring r2"></div>
+        <div class="orb-core"></div>
+      </div>
+
+      <div class="hope-caption">
+        <div class="gu-title">Hy Vọng Cổ</div>
+        <div class="gu-quote">“Hy Vọng Là Thế Gian Này Khát Vọng”</div>
+        <div class="gu-sub">Khai mở không khiếu · Khởi đầu hành trình</div>
+      </div>
+    </div>
+
+    <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('hopeOverlay');
+      const triggerBtn = document.getElementById('triggerBtn');
+      const speedNormalBtn = document.getElementById('speedNormal');
+      const speedSlowBtn = document.getElementById('speedSlow');
+      const statusNote = document.getElementById('statusNote');
+
+      let durationMs = 2600;
+      let timer = null;
+
+      function closeOverlay() {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        overlay.classList.remove('playing');
+        statusNote.textContent = 'Không khiếu đã mở. Bấm nút trên để phát lại hiệu ứng Hy Vọng Cổ.';
+      }
+
+      function playHope() {
+        if (overlay.classList.contains('playing')) return;
+        document.documentElement.style.setProperty('--dur', (durationMs / 1000) + 's');
+        overlay.classList.remove('playing');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            overlay.classList.add('playing');
+            timer = setTimeout(closeOverlay, durationMs);
+          });
+        });
+      }
+
+      triggerBtn.addEventListener('click', playHope);
+      overlay.addEventListener('click', closeOverlay);
+
+      speedNormalBtn.addEventListener('click', () => {
+        durationMs = 2600;
+        speedNormalBtn.classList.add('active');
+        speedSlowBtn.classList.remove('active');
+      });
+
+      speedSlowBtn.addEventListener('click', () => {
+        durationMs = 4200;
+        speedSlowBtn.classList.add('active');
+        speedNormalBtn.classList.remove('active');
+      });
+
+      setTimeout(playHope, 350);
+    })();
+  </script>
+</body>
+</html>

@@ -46,6 +46,12 @@ import {
   validateBackupPayload,
 } from './utils/storage';
 import { SpringAutumnCicadaOverlay } from './components/SpringAutumnCicadaOverlay';
+import {
+  getGuByTier,
+  GuAnimationOverlay,
+  GuPreviewModal,
+  type GuAnimationId,
+} from './components/gu-animations';
 import type {
   ActiveExamState,
   AppSettings,
@@ -150,6 +156,8 @@ export default function App() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [breakthrough, setBreakthrough] = useState<{ rank: RankInfo; earned: number } | null>(null);
   const [cicadaExamId, setCicadaExamId] = useState<string | null>(null);
+  const [guQueue, setGuQueue] = useState<GuAnimationId[]>([]);
+  const [showGuPreview, setShowGuPreview] = useState(false);
 
   // Shared Admin modals
   const [inspectExam, setInspectExam] = useState<VsatExam | null>(null);
@@ -181,6 +189,10 @@ export default function App() {
   const rankInfo = useMemo(
     () => computeUserRank(attempts, streak),
     [attempts, streak]
+  );
+  const hasPerfect150 = useMemo(
+    () => attempts.some((a) => a.maxScore >= 150 && a.score >= 150),
+    [attempts]
   );
 
   useHeaderScrollState();
@@ -388,8 +400,48 @@ export default function App() {
       setStreak(nextStreak);
       setActiveExam(null);
       setZenMode(false);
+      const isPerfect150 = attempt.maxScore >= 150 && attempt.score >= 150;
+      const majorRankUp = nextRank.tier.rank > prevRank.tier.rank;
+      const firstValidAttempt = attempts.length === 0 && earned > 0;
+      const nextGuQueue: GuAnimationId[] = [];
+      if (isPerfect150) {
+        nextGuQueue.push('vinh_sinh');
+      }
+      if (majorRankUp) {
+        nextGuQueue.push(getGuByTier(nextRank.tier.rank + 1).id);
+      } else if (firstValidAttempt) {
+        nextGuQueue.push('hy_vong');
+      }
+
       if (!savedOk) {
         showToast('Bộ nhớ trình duyệt đã đầy — hãy tải file sao lưu và xóa bớt lịch sử cũ.', 'warn');
+      } else if (nextGuQueue.length > 0) {
+        setGuQueue(nextGuQueue);
+        if (isPerfect150 && majorRankUp) {
+          showToast(
+            `Vĩnh Sinh 150/150 & Đột phá ${nextRank.fullLabel}! (+${earned} ${nextRank.energyName})`,
+            'success'
+          );
+        } else if (isPerfect150) {
+          showToast(
+            `Thành tựu tuyệt đối 150/150 · Vĩnh Sinh Cổ giáng lâm!`,
+            'success'
+          );
+        } else if (majorRankUp) {
+          showToast(
+            autoTimeout
+              ? `Hết giờ! Đã đột phá ${nextRank.fullLabel}`
+              : `Đột phá ${nextRank.fullLabel} · ${attempt.score}/${attempt.maxScore} điểm`,
+            'success'
+          );
+        } else {
+          showToast(
+            autoTimeout
+              ? `Hết giờ! Khai mở Hy Vọng Cổ · ${attempt.score}/${attempt.maxScore} điểm`
+              : `Khai mở Hy Vọng Cổ · ${attempt.score}/${attempt.maxScore} điểm (+${earned} ${nextRank.energyName})`,
+            'success'
+          );
+        }
       } else if (nextRank.fullLabel !== prevRank.fullLabel) {
         setBreakthrough({ rank: nextRank, earned });
         showToast(
@@ -1036,10 +1088,12 @@ export default function App() {
           attempts={attempts}
           rankInfo={rankInfo}
           attemptTuViMap={attemptTuViMap}
+          hasPerfect150={hasPerfect150}
           isAdmin={isAdmin}
           onNavigate={navigate}
           onClearHistory={handleClearHistory}
           onDeleteAttempt={handleDeleteAttempt}
+          onOpenGuPreview={() => setShowGuPreview(true)}
         />
       ) : currentExamObj && activeExam ? (
         <ExamRoom
@@ -1120,6 +1174,7 @@ export default function App() {
           onInspectExam={(exam) => setInspectExam(exam)}
           onEditExam={(exam) => setEditorState({ open: true, mode: 'edit', exam })}
           onToggleHideExam={handleToggleHideExam}
+          onOpenGuPreview={() => setShowGuPreview(true)}
         />
       )}
 
@@ -1286,6 +1341,20 @@ export default function App() {
           </div>
         )}
       </ModalDialog>
+
+      <GuPreviewModal
+        open={showGuPreview && guQueue.length === 0}
+        onClose={() => setShowGuPreview(false)}
+        currentTierNumber={rankInfo.tier.rank + 1}
+        hasPerfect150={hasPerfect150}
+        isAdmin={isAdmin}
+        onPreview={(id) => setGuQueue([id])}
+      />
+
+      <GuAnimationOverlay
+        queue={guQueue}
+        onAdvance={() => setGuQueue((prev) => prev.slice(1))}
+      />
 
       <SpringAutumnCicadaOverlay
         open={Boolean(cicadaExamId)}

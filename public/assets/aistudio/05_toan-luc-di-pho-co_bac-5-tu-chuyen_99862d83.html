@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bản thử Animation Toàn Lực Dĩ Phó Cổ — V-SAT 2027 · LTL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ltl-blue: #003D8E;
+      --ltl-cyan: #A0E9F8;
+      --bg-page: #081224;
+      --bg-card: #0f1e3a;
+      --bg-card-soft: #132547;
+      --border-card: rgba(160, 233, 248, 0.22);
+      --text-main: #f3f7ff;
+      --text-muted: #9eb3d6;
+      --dur: 3.0s;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+
+    header {
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(8, 18, 36, 0.88);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--ltl-blue), #125cc0);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: grid; place-items: center;
+      border: 1px solid rgba(160, 233, 248, 0.45);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-card);
+      background: var(--bg-card-soft);
+      color: var(--text-main);
+      font-size: 12px; font-weight: 500;
+      padding: 7px 12px; border-radius: 999px;
+      cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .chip-btn:hover { border-color: var(--ltl-cyan); }
+    .chip-btn.active {
+      background: var(--ltl-blue);
+      border-color: var(--ltl-cyan);
+      color: #fff;
+    }
+
+    main {
+      max-width: 900px; width: 100%;
+      margin: 28px auto; padding: 0 20px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .rank-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(234, 88, 12, 0.16);
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      color: #fed7aa;
+    }
+    .card h1 { font-size: 24px; line-height: 1.3; }
+    .card p {
+      font-size: 14px; line-height: 1.65;
+      color: var(--text-muted); max-width: 650px;
+    }
+    .play-btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      background: linear-gradient(135deg, #7c2d12 0%, #c2410c 52%, #003D8E 100%);
+      color: #fff7ed;
+      border: 1px solid rgba(253, 186, 116, 0.72);
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, filter 0.2s ease;
+    }
+    .play-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+    .status-note { font-size: 13px; color: #fed7aa; opacity: 0.9; }
+
+    /* =========================================================
+       TOÀN LỰC DĨ PHÓ CỔ — ORNATE & 100% GPU-COMPOSITED
+       ========================================================= */
+    .force-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #261006 0%, #110704 52%, #040202 100%);
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      contain: strict;
+    }
+    .force-overlay.playing {
+      display: flex;
+      animation: overlayFade var(--dur) linear forwards;
+    }
+    @keyframes overlayFade {
+      0%   { opacity: 0; }
+      8%   { opacity: 1; }
+      86%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .force-stage,
+    .rune-outer,
+    .rune-inner,
+    .beast-plume,
+    .force-aura,
+    .beetle-wrap,
+    .beetle-seams,
+    .shock-ring,
+    .force-ray,
+    .ember,
+    .impact-flash,
+    .calligraphy,
+    .force-caption {
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+    }
+
+    /* Vertical calligraphy 全力以赴 */
+    .calligraphy {
+      position: absolute;
+      top: 8%;
+      right: max(7%, 24px);
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-family: 'Noto Serif', 'Songti SC', serif;
+      font-size: clamp(22px, 4vw, 38px);
+      letter-spacing: 0.2em;
+      color: #fdba74;
+      text-shadow: 0 0 20px rgba(234, 88, 12, 0.65);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .force-overlay.playing .calligraphy {
+      animation: calligFade var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes calligFade {
+      0%   { opacity: 0; transform: translate3d(0, -10px, 0); }
+      18%  { opacity: 0.94; transform: translate3d(0, 0, 0); }
+      80%  { opacity: 0.94; transform: translate3d(0, 0, 0); }
+      100% { opacity: 0; transform: translate3d(0, 8px, 0); }
+    }
+
+    /* Radial force speed-lines on burst */
+    .ray-wrap {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+    .force-ray {
+      position: absolute;
+      width: 55vmax;
+      height: 2px;
+      background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(254,215,170,0.85) 55%, rgba(251,146,60,0) 100%);
+      opacity: 0;
+    }
+    .force-overlay.playing .force-ray {
+      animation: rayBurst var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes rayBurst {
+      0%, 42% { opacity: 0; transform: rotate(var(--ang)) translate3d(18%, 0, 0) scaleX(0.15); }
+      50%     { opacity: 0.92; transform: rotate(var(--ang)) translate3d(42%, 0, 0) scaleX(0.95); }
+      78%     { opacity: 0; transform: rotate(var(--ang)) translate3d(78%, 0, 0) scaleX(1.3); }
+      100%    { opacity: 0; transform: rotate(var(--ang)) translate3d(85%, 0, 0) scaleX(1.3); }
+    }
+
+    /* Fullscreen molten crimson-gold burst flash */
+    .impact-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 246, 220, 0.72) 0%, rgba(249, 115, 22, 0.32) 42%, rgba(124, 45, 18, 0.08) 72%, transparent 90%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .force-overlay.playing .impact-flash {
+      animation: flashImpact var(--dur) ease-out forwards;
+    }
+    @keyframes flashImpact {
+      0%, 42% { opacity: 0; }
+      50%     { opacity: 0.92; }
+      74%     { opacity: 0.18; }
+      100%    { opacity: 0; }
+    }
+
+    /* Embers bursting radially */
+    .ember {
+      position: absolute;
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fffbeb 0%, #fb923c 55%, transparent 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .force-overlay.playing .ember {
+      animation: emberFly var(--dur) cubic-bezier(0.18, 0.85, 0.28, 1) forwards;
+    }
+    @keyframes emberFly {
+      0%, 42% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4); }
+      52%     { opacity: 1; }
+      90%     { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(1.35); }
+      100%    { opacity: 0; transform: translate3d(var(--dx), var(--dy), 0) scale(0.5); }
+    }
+
+    /* Center stage with heavy micro impact shake at 47-55% */
+    .force-stage {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      padding: 0 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+    .force-overlay.playing .force-stage {
+      animation: heavyTremor var(--dur) linear forwards;
+    }
+    @keyframes heavyTremor {
+      0%, 45% { transform: translate3d(0, 0, 0); }
+      47%     { transform: translate3d(-4px, 3px, 0); }
+      49%     { transform: translate3d(4px, -3px, 0); }
+      51%     { transform: translate3d(-3px, -2px, 0); }
+      53%     { transform: translate3d(2px, 2px, 0); }
+      56%,100%{ transform: translate3d(0, 0, 0); }
+    }
+
+    .force-arena {
+      position: relative;
+      width: min(74vmin, 310px);
+      height: min(74vmin, 310px);
+      display: grid;
+      place-items: center;
+    }
+
+    /* Counter-rotating ornate Lực Đạo seal rings */
+    .rune-outer {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+    }
+    .force-overlay.playing .rune-outer {
+      animation: spinOuter var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes spinOuter {
+      0%   { opacity: 0; transform: scale(0.55) rotate(-35deg); }
+      24%  { opacity: 0.72; transform: scale(0.92) rotate(-6deg); }
+      50%  { opacity: 0.95; transform: scale(1.12) rotate(18deg); }
+      84%  { opacity: 0.45; transform: scale(1.24) rotate(42deg); }
+      100% { opacity: 0; transform: scale(1.38) rotate(56deg); }
+    }
+
+    .rune-inner {
+      position: absolute;
+      width: 74%;
+      height: 74%;
+      opacity: 0;
+    }
+    .force-overlay.playing .rune-inner {
+      animation: spinInner var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes spinInner {
+      0%   { opacity: 0; transform: scale(0.5) rotate(40deg); }
+      26%  { opacity: 0.85; transform: scale(0.95) rotate(8deg); }
+      50%  { opacity: 1; transform: scale(1.14) rotate(-24deg); }
+      84%  { opacity: 0.45; transform: scale(1.25) rotate(-52deg); }
+      100% { opacity: 0; transform: scale(1.4) rotate(-68deg); }
+    }
+
+    /* Thú Lực Hư Ảnh: 3 symmetrical phantom beast energy plumes erupting behind */
+    .beast-plume {
+      position: absolute;
+      width: 108%;
+      height: 108%;
+      opacity: 0;
+    }
+    .force-overlay.playing .beast-plume {
+      animation: beastErupt var(--dur) cubic-bezier(0.18, 0.9, 0.25, 1) forwards;
+    }
+    @keyframes beastErupt {
+      0%, 34% { opacity: 0; transform: scale(0.55) translate3d(0, 14px, 0); }
+      48%     { opacity: 0.95; transform: scale(1.12) translate3d(0, -6px, 0); }
+      74%     { opacity: 0.52; transform: scale(1.3) translate3d(0, -14px, 0); }
+      100%    { opacity: 0; transform: scale(1.52) translate3d(0, -24px, 0); }
+    }
+
+    /* Molten aura */
+    .force-aura {
+      position: absolute;
+      width: 260px; height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 215, 170, 0.56) 0%, rgba(234, 88, 12, 0.28) 44%, rgba(153, 27, 27, 0.08) 68%, transparent 80%);
+      opacity: 0;
+    }
+    .force-overlay.playing .force-aura {
+      animation: auraSurge var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes auraSurge {
+      0%   { opacity: 0; transform: scale(0.4); }
+      28%  { opacity: 0.78; transform: scale(0.95); }
+      50%  { opacity: 1; transform: scale(1.9); }
+      84%  { opacity: 0.42; transform: scale(2.5); }
+      100% { opacity: 0; transform: scale(3.0); }
+    }
+
+    /* 3 staggered impact shockwave rings */
+    .shock-ring {
+      position: absolute;
+      width: 82px; height: 82px;
+      border-radius: 50%;
+      border: 2px solid rgba(253, 186, 116, 0.92);
+      opacity: 0;
+    }
+    .shock-ring.s2 { border-color: rgba(239, 68, 68, 0.8); border-width: 1.5px; }
+    .shock-ring.s3 { border-color: rgba(255, 251, 235, 0.88); border-width: 1px; }
+
+    .force-overlay.playing .shock-ring.s1 { animation: shock1 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .force-overlay.playing .shock-ring.s2 { animation: shock2 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .force-overlay.playing .shock-ring.s3 { animation: shock3 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @keyframes shock1 {
+      0%, 42% { opacity: 0; transform: scale(0.5); }
+      50%     { opacity: 0.92; }
+      88%     { opacity: 0; transform: scale(6.8); }
+      100%    { opacity: 0; transform: scale(7.5); }
+    }
+    @keyframes shock2 {
+      0%, 46% { opacity: 0; transform: scale(0.45); }
+      54%     { opacity: 0.85; }
+      92%     { opacity: 0; transform: scale(8.6); }
+      100%    { opacity: 0; transform: scale(9.5); }
+    }
+    @keyframes shock3 {
+      0%, 50% { opacity: 0; transform: scale(0.4); }
+      58%     { opacity: 0.78; }
+      96%     { opacity: 0; transform: scale(10.5); }
+      100%    { opacity: 0; transform: scale(11.5); }
+    }
+
+    /* Rhinoceros Beetle centerpiece */
+    .beetle-wrap {
+      position: relative;
+      width: 196px;
+      height: 224px;
+      opacity: 0;
+      filter: drop-shadow(0 12px 24px rgba(234, 88, 12, 0.45));
+    }
+    .force-overlay.playing .beetle-wrap {
+      animation: beetleCharge var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes beetleCharge {
+      0%   { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.72); }
+      24%  { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      40%  { opacity: 1; transform: translate3d(0, 4px, 0) scale(0.95); }
+      50%  { opacity: 1; transform: translate3d(0, -10px, 0) scale(1.18); }
+      82%  { opacity: 0.94; transform: translate3d(0, -8px, 0) scale(1.1); }
+      100% { opacity: 0; transform: translate3d(0, -22px, 0) scale(1.24); }
+    }
+
+    /* Molten armor seams pulsing bright on burst */
+    .beetle-seams { opacity: 0.25; }
+    .force-overlay.playing .beetle-seams {
+      animation: seamsIgnite var(--dur) ease-in-out forwards;
+    }
+    @keyframes seamsIgnite {
+      0%   { opacity: 0.15; }
+      35%  { opacity: 0.55; }
+      50%  { opacity: 1; }
+      82%  { opacity: 0.75; }
+      100% { opacity: 0.2; }
+    }
+
+    /* Caption */
+    .force-caption {
+      max-width: 580px;
+      opacity: 0;
+    }
+    .force-overlay.playing .force-caption {
+      animation: captionLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes captionLife {
+      0%, 16% { opacity: 0; transform: translate3d(0, 12px, 0); }
+      34%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      82%     { opacity: 1; transform: translate3d(0, 0, 0); }
+      100%    { opacity: 0; transform: translate3d(0, -6px, 0); }
+    }
+    .gu-title {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(14px, 2vw, 16px);
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #fdba74;
+      margin-bottom: 9px;
+    }
+    .gu-quote {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(20px, 3.6vw, 30px);
+      font-weight: 600;
+      line-height: 1.38;
+      color: #fff7ed;
+      text-shadow: 0 0 22px rgba(234, 88, 12, 0.65);
+    }
+    .gu-sub {
+      margin-top: 9px;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(254, 215, 170, 0.78);
+    }
+
+    .skip-hint {
+      position: absolute;
+      bottom: 22px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(255, 255, 255, 0.45);
+      z-index: 5;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .force-overlay.playing,
+      .force-overlay.playing * {
+        animation-duration: 0.28s !important;
+      }
+      .force-overlay.playing .force-stage { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge serif">LTL</div>
+        <div>
+          <div class="brand-title serif">Lý Vân Phong – LTL · Cổ Thất</div>
+          <div class="brand-sub">Bản xem trước #5 — Toàn Lực Dĩ Phó Cổ (Tứ Chuyển Cổ Sư)</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="speedNormal" class="chip-btn active" type="button">Chuẩn (3.0s)</button>
+        <button id="speedSlow" class="chip-btn" type="button">Chậm (4.6s)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <span class="rank-pill">Bậc 5 · Tứ Chuyển Cổ Sư — Hạch Tâm Lực Đạo Thượng Cổ</span>
+      <h1 class="serif">Toàn Lực Dĩ Phó Cổ</h1>
+      <p>
+        Hình dáng chuẩn nguyên tác như một con <strong>bọ tê giác giáp đồng nâu sẫm ánh kim loại</strong> với chiếc sừng lớn dày khỏe, mai lưng gồ giáp và ba đôi chân rắn chắc.
+        Khi thúc giục sẽ xoay chuyển <strong>Trận Văn Lực Đạo hai tầng</strong>, bùng nổ <strong>Thú Lực Hư Ảnh</strong> và ba lớp sóng xung kích chấn động (chạy 100% GPU).
+      </p>
+      <button id="triggerBtn" class="play-btn" type="button">
+        <span>Thúc giục Toàn Lực Dĩ Phó Cổ · Bộc Phát Thú Lực</span>
+      </button>
+      <div id="statusNote" class="status-note">Đã mở tự động 1 lần để bạn xem thử. Bấm nút trên để phát lại.</div>
+    </section>
+  </main>
+
+  <!-- OVERLAY: TOÀN LỰC DĨ PHÓ CỔ -->
+  <div id="forceOverlay" class="force-overlay" role="dialog" aria-modal="true" aria-label="Hiệu ứng Toàn Lực Dĩ Phó Cổ">
+    <div class="impact-flash" aria-hidden="true"></div>
+    <div class="calligraphy" aria-hidden="true">全力以赴</div>
+
+    <!-- Tia lực tốc độ bung tỏa 360° -->
+    <div class="ray-wrap" aria-hidden="true">
+      <div class="force-ray" style="--ang:0deg;"></div>
+      <div class="force-ray" style="--ang:45deg;"></div>
+      <div class="force-ray" style="--ang:90deg;"></div>
+      <div class="force-ray" style="--ang:135deg;"></div>
+      <div class="force-ray" style="--ang:180deg;"></div>
+      <div class="force-ray" style="--ang:225deg;"></div>
+      <div class="force-ray" style="--ang:270deg;"></div>
+      <div class="force-ray" style="--ang:315deg;"></div>
+    </div>
+
+    <!-- Tàn lửa lực đạo -->
+    <span class="ember" style="top:46%;left:48%;--dx:-150px;--dy:-90px;" aria-hidden="true"></span>
+    <span class="ember" style="top:48%;left:52%;--dx:160px;--dy:-85px;" aria-hidden="true"></span>
+    <span class="ember" style="top:52%;left:47%;--dx:-165px;--dy:72px;" aria-hidden="true"></span>
+    <span class="ember" style="top:53%;left:53%;--dx:155px;--dy:86px;" aria-hidden="true"></span>
+    <span class="ember" style="top:44%;left:50%;--dx:-28px;--dy:-155px;" aria-hidden="true"></span>
+    <span class="ember" style="top:54%;left:50%;--dx:36px;--dy:145px;" aria-hidden="true"></span>
+    <span class="ember" style="top:49%;left:45%;--dx:-185px;--dy:-12px;" aria-hidden="true"></span>
+    <span class="ember" style="top:49%;left:55%;--dx:185px;--dy:14px;" aria-hidden="true"></span>
+
+    <div class="force-stage">
+      <div class="force-arena" aria-hidden="true">
+        <div class="force-aura"></div>
+        <div class="shock-ring s1"></div>
+        <div class="shock-ring s2"></div>
+        <div class="shock-ring s3"></div>
+
+        <!-- Trận Văn Lực Đạo vòng ngoài (bát giác đồng cổ) -->
+        <svg class="rune-outer" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="150" cy="150" r="142" stroke="rgba(253,186,116,0.5)" stroke-width="1.2" stroke-dasharray="10 6" />
+          <circle cx="150" cy="150" r="132" stroke="rgba(234,88,12,0.55)" stroke-width="1.5" />
+          <polygon points="150,18 243,57 282,150 243,243 150,282 57,243 18,150 57,57"
+                   stroke="rgba(254,215,170,0.45)" stroke-width="1.1" fill="none" />
+          <polygon points="150,28 236,64 272,150 236,236 150,272 64,236 28,150 64,64"
+                   stroke="rgba(249,115,22,0.35)" stroke-width="0.9" fill="none" transform="rotate(22.5 150 150)" />
+        </svg>
+
+        <!-- Trận Văn Lực Đạo vòng trong xoay ngược chiều -->
+        <svg class="rune-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="110" cy="110" r="98" stroke="rgba(254,240,138,0.65)" stroke-width="1.4" />
+          <polygon points="110,16 191,158 29,158" stroke="rgba(251,146,60,0.65)" stroke-width="1.2" fill="none" />
+          <polygon points="110,204 29,62 191,62" stroke="rgba(253,186,116,0.55)" stroke-width="1.2" fill="none" />
+        </svg>
+
+        <!-- Thú Lực Hư Ảnh: dải khí kình thú ảnh đối xứng bùng lên phía sau -->
+        <svg class="beast-plume" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="plumeGrad" x1="160" y1="20" x2="160" y2="290" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.9" />
+              <stop offset="40%" stop-color="#fb923c" stop-opacity="0.58" />
+              <stop offset="100%" stop-color="#9a3412" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <!-- Hư ảnh sừng thú / bờm lực đạo trái & phải -->
+          <path d="M160 210 C 90 190, 44 134, 34 62 C 66 96, 102 114, 146 132 C 118 98, 108 58, 122 24 C 140 58, 152 88, 160 112 Z"
+                fill="url(#plumeGrad)" opacity="0.55" />
+          <path d="M160 210 C 230 190, 276 134, 286 62 C 254 96, 218 114, 174 132 C 202 98, 212 58, 198 24 C 180 58, 168 88, 160 112 Z"
+                fill="url(#plumeGrad)" opacity="0.55" />
+        </svg>
+
+        <!-- Bọ Tê Giác Giáp Đồng Ánh Kim (Toàn Lực Dĩ Phó Cổ) -->
+        <div class="beetle-wrap">
+          <svg viewBox="0 0 220 250" width="196" height="224" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bronzeArmor" x1="60" y1="40" x2="165" y2="230" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d69e5c" />
+                <stop offset="28%" stop-color="#7c471b" />
+                <stop offset="68%" stop-color="#3f210c" />
+                <stop offset="100%" stop-color="#1f0f05" />
+              </linearGradient>
+              <linearGradient id="hornMetal" x1="110" y1="8" x2="110" y2="94" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef3c7" />
+                <stop offset="35%" stop-color="#d97706" />
+                <stop offset="75%" stop-color="#5c2d0c" />
+                <stop offset="100%" stop-color="#2a1306" />
+              </linearGradient>
+              <linearGradient id="legMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#b4692b" />
+                <stop offset="55%" stop-color="#4e290f" />
+                <stop offset="100%" stop-color="#221005" />
+              </linearGradient>
+            </defs>
+
+            <!-- 3 đôi chân rắn chắc có ngạnh giáp -->
+            <g stroke="#e0a458" stroke-width="1.15" stroke-linejoin="round" fill="url(#legMetal)">
+              <!-- Đôi chân trước -->
+              <path d="M84 102 L 46 84 L 28 54 L 38 52 L 54 74 L 86 92 Z" />
+              <path d="M136 102 L 174 84 L 192 54 L 182 52 L 166 74 L 134 92 Z" />
+              <!-- Đôi chân giữa -->
+              <path d="M72 138 L 32 140 L 18 164 L 27 168 L 40 149 L 74 148 Z" />
+              <path d="M148 138 L 188 140 L 202 164 L 193 168 L 180 149 L 146 148 Z" />
+              <!-- Đôi chân sau -->
+              <path d="M76 178 L 40 200 L 32 230 L 42 230 L 50 206 L 82 188 Z" />
+              <path d="M144 178 L 180 200 L 188 230 L 178 230 L 170 206 L 138 188 Z" />
+            </g>
+
+            <!-- Thân bầu dục mai lưng gồ giáp -->
+            <path d="M110 112 C 154 112, 168 144, 162 186 C 156 218, 136 236, 110 238 C 84 236, 64 218, 58 186 C 52 144, 66 112, 110 112 Z"
+                  fill="url(#bronzeArmor)" stroke="#f3c687" stroke-width="1.5" />
+
+            <!-- Giáp ngực (Pronotum) gồ cao kiên cố -->
+            <path d="M110 74 C 146 74, 164 96, 158 122 C 142 132, 78 132, 62 122 C 56 96, 74 74, 110 74 Z"
+                  fill="url(#bronzeArmor)" stroke="#f6d198" stroke-width="1.5" />
+
+            <!-- Đầu & cặp mắt rực lửa -->
+            <path d="M90 66 C 98 56, 122 56, 130 66 L 132 82 C 120 88, 100 88, 88 82 Z"
+                  fill="#3b1d0a" stroke="#e2a762" stroke-width="1.3" />
+            <circle cx="92" cy="74" r="3.2" fill="#f97316" stroke="#fef08a" stroke-width="0.8" />
+            <circle cx="128" cy="74" r="3.2" fill="#f97316" stroke="#fef08a" stroke-width="0.8" />
+
+            <!-- Chiếc sừng lớn dày khỏe chẻ ngạnh đỉnh -->
+            <path d="M101 76 C 100 54, 103 34, 96 14 L 106 24 L 110 8 L 114 24 L 124 14 C 117 34, 120 54, 119 76 Z"
+                  fill="url(#hornMetal)" stroke="#fef3c7" stroke-width="1.3" stroke-linejoin="round" />
+
+            <!-- Đường phân cánh & vân giáp phát sáng lực đạo -->
+            <g class="beetle-seams" stroke="#fed7aa" stroke-linecap="round">
+              <path d="M110 128 L 110 236" stroke-width="2" />
+              <path d="M74 142 C 88 152, 98 174, 102 222" stroke-width="1.15" />
+              <path d="M146 142 C 132 152, 122 174, 118 222" stroke-width="1.15" />
+              <path d="M84 96 Q 110 110, 136 96" stroke-width="1.5" />
+              <path d="M110 24 L 110 74" stroke-width="1.4" />
+            </g>
+
+            <!-- Ánh phản chiếu kim loại trên mai giáp -->
+            <ellipse cx="88" cy="158" rx="14" ry="30" transform="rotate(-10 88 158)" fill="#fff7ed" opacity="0.16" />
+            <ellipse cx="132" cy="158" rx="10" ry="24" transform="rotate(10 132 158)" fill="#fde68a" opacity="0.1" />
+            <ellipse cx="96" cy="96" rx="18" ry="8" transform="rotate(-14 96 96)" fill="#fff7ed" opacity="0.22" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="force-caption">
+        <div class="gu-title">Toàn Lực Dĩ Phó Cổ</div>
+        <div class="gu-quote">“Thú Lực Tề Phát · Nhất Quyền Phá Thiên”</div>
+        <div class="gu-sub">Tứ Chuyển Cổ Sư · Hạch Tâm Lực Đạo Thượng Cổ</div>
+      </div>
+    </div>
+
+    <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('forceOverlay');
+      const triggerBtn = document.getElementById('triggerBtn');
+      const speedNormalBtn = document.getElementById('speedNormal');
+      const speedSlowBtn = document.getElementById('speedSlow');
+      const statusNote = document.getElementById('statusNote');
+
+      let durationMs = 3000;
+      let timer = null;
+
+      function closeOverlay() {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        overlay.classList.remove('playing');
+        statusNote.textContent = 'Toàn Lực Dĩ Phó Cổ đã bộc phát thú lực. Bấm nút trên để xem lại.';
+      }
+
+      function playForce() {
+        if (overlay.classList.contains('playing')) return;
+        document.documentElement.style.setProperty('--dur', (durationMs / 1000) + 's');
+        overlay.classList.remove('playing');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            overlay.classList.add('playing');
+            timer = setTimeout(closeOverlay, durationMs);
+          });
+        });
+      }
+
+      triggerBtn.addEventListener('click', playForce);
+      overlay.addEventListener('click', closeOverlay);
+
+      speedNormalBtn.addEventListener('click', () => {
+        durationMs = 3000;
+        speedNormalBtn.classList.add('active');
+        speedSlowBtn.classList.remove('active');
+      });
+
+      speedSlowBtn.addEventListener('click', () => {
+        durationMs = 4600;
+        speedSlowBtn.classList.add('active');
+        speedNormalBtn.classList.remove('active');
+      });
+
+      setTimeout(playForce, 350);
+    })();
+  </script>
+</body>
+</html>

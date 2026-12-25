@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5 Cổ Trùng Còn Lại Cần Chốt — V-SAT 2027 · LTL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ltl-blue: #003D8E;
+      --ltl-cyan: #A0E9F8;
+      --bg-page: #081224;
+      --bg-card: #0f1e3a;
+      --bg-card-soft: #132547;
+      --border-card: rgba(160, 233, 248, 0.22);
+      --text-main: #f3f7ff;
+      --text-muted: #9eb3d6;
+      --dur: 3.0s;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+
+    header {
+      border-bottom: 1px solid var(--border-card);
+      background: rgba(8, 18, 36, 0.9);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--ltl-blue), #125cc0);
+      color: #fff; font-weight: 700; font-size: 13px;
+      display: grid; place-items: center; border: 1px solid rgba(160,233,248,.45);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-card); background: var(--bg-card-soft); color: var(--text-main);
+      font-size: 12px; font-weight: 500; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .chip-btn.active { background: var(--ltl-blue); border-color: var(--ltl-cyan); color: #fff; }
+
+    main { max-width: 1120px; margin: 24px auto 48px; padding: 0 20px; }
+    .intro {
+      background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px;
+      padding: 18px 22px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .intro h1 { font-size: 20px; margin-bottom: 4px; }
+    .intro p { font-size: 13px; color: var(--text-muted); max-width: 680px; line-height: 1.55; }
+    .play-all-btn {
+      background: linear-gradient(135deg, var(--ltl-blue), #1d4ed8);
+      color: #fff; border: 1px solid var(--ltl-cyan); border-radius: 10px;
+      padding: 10px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+
+    .gu-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px;
+    }
+    .gu-card {
+      background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .gu-card:hover { transform: translateY(-2px); border-color: var(--ltl-cyan); background: var(--bg-card-soft); }
+    .gu-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .gu-num { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+    .gu-badge { font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+    .badge-new { background: rgba(250,204,21,.18); border: 1px solid rgba(250,204,21,.6); color: #fef08a; }
+    .badge-done { background: rgba(160,233,248,.12); border: 1px solid rgba(160,233,248,.35); color: #bae6fd; }
+    .gu-card h2 { font-size: 18px; }
+    .gu-rank { font-size: 11.5px; color: var(--ltl-cyan); opacity: .9; }
+    .gu-note { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); flex: 1; }
+    .gu-cta {
+      margin-top: 6px; font-size: 12px; font-weight: 600; text-align: center;
+      padding: 8px 10px; border-radius: 10px; border: 1px solid; background: rgba(8,18,36,.45);
+    }
+
+    /* ============================================================
+       SHARED 60FPS GPU ENGINE (strictly transform & opacity only)
+       ============================================================ */
+    .gu-overlay {
+      position: fixed; inset: 0; z-index: 9999; display: none;
+      align-items: center; justify-content: center; overflow: hidden;
+      cursor: pointer; user-select: none; contain: strict;
+    }
+    .gu-overlay.playing { display: flex; animation: ovFade var(--dur) linear forwards; }
+    @keyframes ovFade { 0%{opacity:0;} 7%{opacity:1;} 87%{opacity:1;} 100%{opacity:0;} }
+
+    .gu-overlay * { backface-visibility: hidden; }
+    .g-stage, .rune-outer, .rune-inner, .plume-back, .g-aura, .gu-center, .gu-seams,
+    .shock-ring, .g-ray, .g-ember, .impact-flash, .calligraphy, .g-caption {
+      will-change: transform, opacity;
+    }
+
+    .calligraphy {
+      position: absolute; top: 8%; right: max(7%, 24px);
+      writing-mode: vertical-rl; text-orientation: upright;
+      font-family: 'Noto Serif', 'Songti SC', serif;
+      font-size: clamp(22px, 4vw, 38px); letter-spacing: .2em;
+      opacity: 0; pointer-events: none; z-index: 4;
+    }
+    .gu-overlay.playing .calligraphy { animation: calligLife var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes calligLife { 0%{opacity:0;transform:translate3d(0,-10px,0);} 18%{opacity:.95;transform:translate3d(0,0,0);} 82%{opacity:.95;transform:translate3d(0,0,0);} 100%{opacity:0;transform:translate3d(0,8px,0);} }
+
+    .g-stage {
+      position: relative; z-index: 3; display: flex; flex-direction: column;
+      align-items: center; gap: 18px; padding: 0 24px; text-align: center; pointer-events: none;
+    }
+    .g-arena {
+      position: relative; width: min(76vmin, 326px); height: min(76vmin, 326px);
+      display: grid; place-items: center;
+    }
+    .g-aura {
+      position: absolute; width: 266px; height: 266px; border-radius: 50%;
+      background: radial-gradient(circle, var(--a1) 0%, var(--a2) 44%, var(--a3) 68%, transparent 82%);
+      opacity: 0;
+    }
+    .gu-overlay.playing .g-aura { animation: auraLife var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes auraLife { 0%{opacity:0;transform:scale(.4);} 28%{opacity:.78;transform:scale(.95);} 50%{opacity:1;transform:scale(1.92);} 84%{opacity:.42;transform:scale(2.45);} 100%{opacity:0;transform:scale(2.95);} }
+
+    .shock-ring { position: absolute; width: 82px; height: 82px; border-radius: 50%; border: 2px solid #fff; opacity: 0; }
+    .shock-ring.s2 { border-width: 1.5px; }
+    .shock-ring.s3 { border-width: 1px; }
+    .gu-overlay.playing .shock-ring.s1 { animation: sh1 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .shock-ring.s2 { animation: sh2 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .shock-ring.s3 { animation: sh3 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes sh1 { 0%,42%{opacity:0;transform:scale(.48);} 50%{opacity:.92;} 88%{opacity:0;transform:scale(6.8);} 100%{opacity:0;transform:scale(7.5);} }
+    @keyframes sh2 { 0%,46%{opacity:0;transform:scale(.44);} 54%{opacity:.85;} 92%{opacity:0;transform:scale(8.6);} 100%{opacity:0;transform:scale(9.5);} }
+    @keyframes sh3 { 0%,50%{opacity:0;transform:scale(.4);} 58%{opacity:.78;} 96%{opacity:0;transform:scale(10.4);} 100%{opacity:0;transform:scale(11.4);} }
+
+    .rune-outer { position: absolute; width: 100%; height: 100%; opacity: 0; }
+    .rune-inner { position: absolute; width: 74%; height: 74%; opacity: 0; }
+    .gu-overlay.playing .spin-std-out { animation: spOut var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .spin-std-in  { animation: spIn var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .spin-rev-out { animation: spRevOut var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .spin-rev-in  { animation: spRevIn var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes spOut { 0%{opacity:0;transform:scale(.55) rotate(-35deg);} 26%{opacity:.76;transform:scale(.94) rotate(-6deg);} 50%{opacity:.96;transform:scale(1.12) rotate(18deg);} 84%{opacity:.45;transform:scale(1.24) rotate(44deg);} 100%{opacity:0;transform:scale(1.38) rotate(58deg);} }
+    @keyframes spIn  { 0%{opacity:0;transform:scale(.5) rotate(40deg);} 26%{opacity:.86;transform:scale(.95) rotate(8deg);} 50%{opacity:1;transform:scale(1.14) rotate(-24deg);} 84%{opacity:.45;transform:scale(1.25) rotate(-52deg);} 100%{opacity:0;transform:scale(1.4) rotate(-68deg);} }
+    @keyframes spRevOut { 0%{opacity:0;transform:scale(.58) rotate(36deg);} 24%{opacity:.78;transform:scale(.94) rotate(8deg);} 50%{opacity:.96;transform:scale(1.12) rotate(-22deg);} 84%{opacity:.48;transform:scale(1.24) rotate(-48deg);} 100%{opacity:0;transform:scale(1.38) rotate(-64deg);} }
+    @keyframes spRevIn  { 0%{opacity:0;transform:scale(.52) rotate(-40deg);} 26%{opacity:.86;transform:scale(.96) rotate(-8deg);} 50%{opacity:1;transform:scale(1.14) rotate(26deg);} 84%{opacity:.48;transform:scale(1.26) rotate(56deg);} 100%{opacity:0;transform:scale(1.4) rotate(72deg);} }
+
+    .ray-wrap { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .g-ray { position: absolute; width: 54vmax; height: 1.8px; background: linear-gradient(90deg, transparent 0%, var(--rc) 55%, transparent 100%); opacity: 0; }
+    .gu-overlay.playing .ray-out { animation: rayOut var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .ray-in  { animation: rayIn var(--dur) cubic-bezier(.32,0,.18,1) forwards; }
+    @keyframes rayOut { 0%,42%{opacity:0;transform:rotate(var(--ang)) translate3d(18%,0,0) scaleX(.15);} 50%{opacity:.92;transform:rotate(var(--ang)) translate3d(42%,0,0) scaleX(.95);} 78%{opacity:0;transform:rotate(var(--ang)) translate3d(78%,0,0) scaleX(1.3);} 100%{opacity:0;transform:rotate(var(--ang)) translate3d(85%,0,0) scaleX(1.3);} }
+    @keyframes rayIn  { 0%,6%{opacity:0;transform:rotate(var(--ang)) translate3d(78%,0,0) scaleX(.35);} 24%{opacity:.88;transform:rotate(var(--ang)) translate3d(44%,0,0) scaleX(1);} 44%{opacity:.96;transform:rotate(var(--ang)) translate3d(10%,0,0) scaleX(.25);} 52%,100%{opacity:0;transform:rotate(var(--ang)) translate3d(0,0,0) scaleX(.05);} }
+
+    .g-ember { position: absolute; width: 5.5px; height: 5.5px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--ec) 58%, transparent 100%); opacity: 0; pointer-events: none; }
+    .gu-overlay.playing .ember-out   { animation: emOut var(--dur) cubic-bezier(.18,.85,.28,1) forwards; }
+    .gu-overlay.playing .firefly-up  { animation: ffUp var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .shard-fly   { border-radius: 1px; width: 7px; height: 7px; animation: shFly var(--dur) cubic-bezier(.18,.85,.28,1) forwards; }
+    .gu-overlay.playing .spark-metal { width: 8px; height: 3px; border-radius: 2px; animation: emOut var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .wisp-float  { width: 8px; height: 8px; animation: ffUp var(--dur) ease-out forwards; }
+    .gu-overlay.playing .jade-dust   { width: 6px; height: 6px; animation: jDust var(--dur) cubic-bezier(.25,.6,.35,1) forwards; }
+    @keyframes emOut { 0%,42%{opacity:0;transform:translate3d(0,0,0) scale(.4);} 52%{opacity:1;} 90%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(1.3);} 100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(.5);} }
+    @keyframes ffUp  { 0%,42%{opacity:0;transform:translate3d(0,10px,0) scale(.3);} 54%{opacity:1;transform:translate3d(calc(var(--dx)*.45),calc(var(--dy)*.45),0) scale(1.15);} 88%{opacity:.65;transform:translate3d(var(--dx),var(--dy),0) scale(.95);} 100%{opacity:0;transform:translate3d(var(--dx),calc(var(--dy) - 24px),0) scale(.4);} }
+    @keyframes shFly { 0%,43%{opacity:0;transform:translate3d(0,0,0) rotate(45deg) scale(.3);} 50%{opacity:1;} 88%,100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) rotate(225deg) scale(1.2);} }
+    @keyframes jDust { 0%,18%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 36%{opacity:.95;transform:translate3d(calc(var(--dx)*.3),calc(var(--dy)*.3),0) scale(1.1);} 78%{opacity:.7;transform:translate3d(var(--dx),var(--dy),0) scale(.85);} 100%{opacity:0;transform:translate3d(var(--dx),calc(var(--dy) + 30px),0) scale(.3);} }
+
+    .impact-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+    .flash-xtt { background: radial-gradient(circle at 50% 46%, rgba(254,252,232,.68), rgba(234,179,8,.24) 40%, transparent 86%); }
+    .flash-hope { background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.85), rgba(254,243,199,.42) 38%, transparent 86%); }
+    .flash-moon { background: radial-gradient(circle at 50% 46%, rgba(240,249,255,.72), rgba(125,211,252,.28) 40%, transparent 86%); }
+    .flash-jade { background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.76), rgba(153,246,228,.32) 42%, transparent 86%); }
+    .flash-gold { background: radial-gradient(circle at 50% 46%, rgba(254,249,195,.72), rgba(245,158,11,.3) 40%, transparent 86%); }
+    .flash-force { background: radial-gradient(circle at 50% 46%, rgba(255,246,220,.72), rgba(249,115,22,.32) 42%, transparent 86%); }
+    .flash-wolf { background: radial-gradient(circle at 50% 46%, rgba(224,242,254,.68), rgba(14,165,233,.3) 42%, transparent 86%); }
+    .flash-emerald { background: radial-gradient(circle at 50% 46%, rgba(240,253,244,.75), rgba(34,197,94,.32) 42%, transparent 86%); }
+    .flash-dream { background: radial-gradient(circle at 50% 46%, rgba(253,244,255,.72), rgba(217,70,239,.3) 42%, transparent 86%); }
+    .flash-luck { background: radial-gradient(circle at 50% 46%, rgba(255,251,235,.8), rgba(234,179,8,.36) 44%, transparent 86%); }
+    .flash-sovereign { background: radial-gradient(circle at 50% 46%, rgba(255,255,255,.86), rgba(250,204,21,.36) 38%, rgba(232,121,249,.2) 66%, transparent 90%); }
+    .gu-overlay.playing .impact-flash { animation: flLife var(--dur) ease-out forwards; }
+    @keyframes flLife { 0%,42%{opacity:0;} 50%{opacity:.9;} 74%{opacity:.16;} 100%{opacity:0;} }
+
+    .gu-center { position: relative; opacity: 0; }
+    .gu-seams { opacity: .3; }
+    .gu-overlay.playing .gu-seams { animation: seamsLife var(--dur) ease-in-out forwards; }
+    @keyframes seamsLife { 0%{opacity:.2;} 35%{opacity:.62;} 50%{opacity:1;} 82%{opacity:.76;} 100%{opacity:.22;} }
+
+    .plume-back { position: absolute; width: 108%; height: 108%; opacity: 0; }
+    .gu-overlay.playing .plume-back { animation: plLife var(--dur) cubic-bezier(.18,.9,.25,1) forwards; }
+    @keyframes plLife { 0%,34%{opacity:0;transform:scale(.55) translate3d(0,14px,0);} 48%{opacity:.95;transform:scale(1.12) translate3d(0,-6px,0);} 74%{opacity:.52;transform:scale(1.3) translate3d(0,-14px,0);} 100%{opacity:0;transform:scale(1.52) translate3d(0,-24px,0);} }
+
+    .g-caption { max-width: 600px; opacity: 0; }
+    .gu-overlay.playing .g-caption { animation: capLife var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes capLife { 0%,16%{opacity:0;transform:translate3d(0,12px,0);} 34%{opacity:1;transform:translate3d(0,0,0);} 82%{opacity:1;transform:translate3d(0,0,0);} 100%{opacity:0;transform:translate3d(0,-6px,0);} }
+    .gu-title { font-family:'Noto Serif',Georgia,serif; font-size:clamp(14px,2vw,16px); letter-spacing:.26em; text-transform:uppercase; margin-bottom:9px; }
+    .gu-quote { font-family:'Noto Serif',Georgia,serif; font-size:clamp(19px,3.4vw,29px); font-weight:600; line-height:1.38; }
+    .gu-sub { margin-top:9px; font-size:12px; letter-spacing:.16em; text-transform:uppercase; }
+    .skip-hint { position:absolute; bottom:20px; left:50%; transform:translateX(-50%); font-size:12px; color:rgba(255,255,255,.45); z-index:5; }
+
+    /* ============================================================
+       BESPOKE PER-GU ANIMATIONS (each one unique to its nature!)
+       ============================================================ */
+    /* #1 Xuân Thu Thiền */
+    .river-layer { position:absolute; inset:0; pointer-events:none; }
+    .river-band { position:absolute; left:-18%; width:136%; height:2px; background:linear-gradient(90deg,transparent,rgba(254,240,138,.3),transparent); opacity:0; }
+    .river-band.wide { height:18px; background:radial-gradient(ellipse at center,rgba(217,249,157,.12),transparent 75%); }
+    .gu-overlay.playing .river-band { animation: rivFlow var(--dur) ease-in-out forwards; }
+    @keyframes rivFlow { 0%{opacity:0;transform:translate3d(var(--rx-start),0,0);} 50%{opacity:.9;transform:translate3d(0,0,0);} 100%{opacity:0;transform:translate3d(var(--rx-end),0,0);} }
+    .gu-overlay.playing .anim-xtt { animation: riseStd var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .wing-l-xtt { transform-origin:96px 96px; } .wing-r-xtt { transform-origin:124px 96px; }
+    .gu-overlay.playing .wing-l-xtt { animation: xttWL var(--dur) ease-in-out forwards; }
+    .gu-overlay.playing .wing-r-xtt { animation: xttWR var(--dur) ease-in-out forwards; }
+    @keyframes xttWL { 0%,28%{transform:rotate(0);} 50%{transform:rotate(-10deg) scaleX(1.06);} 64%{transform:rotate(-3deg);} 100%{transform:rotate(-11deg);} }
+    @keyframes xttWR { 0%,28%{transform:rotate(0);} 50%{transform:rotate(10deg) scaleX(1.06);} 64%{transform:rotate(3deg);} 100%{transform:rotate(11deg);} }
+
+    /* #2 Hi Vọng Cổ */
+    .abyss-layer { position:absolute; inset:0; pointer-events:none; }
+    .abyss-hand { position:absolute; width:min(42vw,300px); height:min(42vw,300px); opacity:0; }
+    .abyss-hand.tl{top:-6%;left:-6%;} .abyss-hand.tr{top:-6%;right:-6%;} .abyss-hand.bl{bottom:-6%;left:-6%;} .abyss-hand.br{bottom:-6%;right:-6%;}
+    .gu-overlay.playing .abyss-hand.tl { animation: hTL var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .abyss-hand.tr { animation: hTR var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .abyss-hand.bl { animation: hBL var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .abyss-hand.br { animation: hBR var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes hTL { 0%{opacity:0;transform:translate3d(-24px,-24px,0);} 42%{opacity:.88;transform:translate3d(26px,24px,0) scale(1.06);} 66%,100%{opacity:0;transform:translate3d(-60px,-60px,0) scale(.82);} }
+    @keyframes hTR { 0%{opacity:0;transform:translate3d(24px,-24px,0) scaleX(-1);} 42%{opacity:.88;transform:translate3d(-26px,24px,0) scaleX(-1) scale(1.06);} 66%,100%{opacity:0;transform:translate3d(60px,-60px,0) scaleX(-1) scale(.82);} }
+    @keyframes hBL { 0%{opacity:0;transform:translate3d(-24px,24px,0) scaleY(-1);} 42%{opacity:.88;transform:translate3d(26px,-24px,0) scaleY(-1) scale(1.06);} 66%,100%{opacity:0;transform:translate3d(-60px,60px,0) scaleY(-1) scale(.82);} }
+    @keyframes hBR { 0%{opacity:0;transform:translate3d(24px,24px,0) scale(-1,-1);} 42%{opacity:.88;transform:translate3d(-26px,-24px,0) scale(-1,-1) scale(1.06);} 66%,100%{opacity:0;transform:translate3d(60px,60px,0) scale(-1,-1) scale(.82);} }
+    .gu-overlay.playing .anim-hope { animation: orbAwake var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes orbAwake { 0%{opacity:0;transform:scale(.32);} 28%{opacity:1;transform:scale(.82);} 42%{opacity:1;transform:scale(.74);} 52%{opacity:1;transform:scale(1.22);} 84%{opacity:.94;transform:scale(1.08);} 100%{opacity:0;transform:scale(1.26);} }
+    .hope-star-spin { transform-origin:110px 110px; }
+    .gu-overlay.playing .hope-star-spin { animation: rot90 var(--dur) linear forwards; }
+    @keyframes rot90 { to{transform:rotate(90deg);} }
+
+    /* #3 Nguyệt Quang Cổ */
+    .slash-scar { position:absolute; width:140vmax; height:4px; background:linear-gradient(90deg,transparent,rgba(56,189,248,.6) 20%,#fff 50%,rgba(56,189,248,.6) 80%,transparent); opacity:0; z-index:4; pointer-events:none; }
+    .gu-overlay.playing .scar-m1 { animation: sc1 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .scar-m2 { height:2px; animation: sc2 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes sc1 { 0%,43%{opacity:0;transform:rotate(-28deg) scaleX(.05);} 48%{opacity:1;transform:rotate(-28deg) scaleX(1.06) scaleY(1.6);} 72%,100%{opacity:0;transform:rotate(-28deg) scaleX(1.12) scaleY(.2);} }
+    @keyframes sc2 { 0%,48%{opacity:0;transform:rotate(22deg) scaleX(.05);} 53%{opacity:.9;transform:rotate(22deg) scaleX(.95) scaleY(1.3);} 70%,100%{opacity:0;transform:rotate(22deg) scaleX(1.05) scaleY(.2);} }
+    .moon-blade { position:absolute; width:min(62vmin,340px); height:min(62vmin,340px); opacity:0; z-index:4; pointer-events:none; }
+    .gu-overlay.playing .moon-blade { animation: bSweep var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes bSweep { 0%,42%{opacity:0;transform:translate3d(38vw,-26vh,0) rotate(-25deg) scale(.65);} 48%{opacity:1;transform:translate3d(0,0,0) rotate(-32deg) scale(1.22);} 64%,100%{opacity:0;transform:translate3d(-58vw,36vh,0) rotate(-42deg) scale(1.45);} }
+    .gu-overlay.playing .anim-moon { animation: moonSpin var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes moonSpin { 0%{opacity:0;transform:scale(.62) rotate(-42deg);} 26%{opacity:1;transform:scale(1) rotate(-14deg);} 40%{opacity:1;transform:scale(.92) rotate(-30deg);} 51%{opacity:1;transform:scale(1.2) rotate(348deg);} 84%{opacity:.92;transform:scale(1.08) rotate(360deg);} 100%{opacity:0;transform:scale(1.22) rotate(374deg);} }
+
+    /* #4 Bạch Ngọc Cổ — Kết Giới Lục Giác Bạch Ngọc + Ánh bóng lướt mặt ngọc */
+    .jade-dome-wrap { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:2; }
+    .jade-hex { position:absolute; width:130px; height:130px; opacity:0; }
+    .gu-overlay.playing .jh1 { animation: jhMove1 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .jh2 { animation: jhMove2 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .jh3 { animation: jhMove3 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .jh4 { animation: jhMove4 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .jh5 { animation: jhMove5 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .jh6 { animation: jhMove6 var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes jhMove1 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(0,-145px,0) scale(1);} 84%{opacity:.55;transform:translate3d(0,-160px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(0,-185px,0) scale(1.1);} }
+    @keyframes jhMove2 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(126px,-72px,0) scale(1);} 84%{opacity:.55;transform:translate3d(140px,-80px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(162px,-92px,0) scale(1.1);} }
+    @keyframes jhMove3 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(126px,72px,0) scale(1);} 84%{opacity:.55;transform:translate3d(140px,80px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(162px,92px,0) scale(1.1);} }
+    @keyframes jhMove4 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(0,145px,0) scale(1);} 84%{opacity:.55;transform:translate3d(0,160px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(0,185px,0) scale(1.1);} }
+    @keyframes jhMove5 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(-126px,72px,0) scale(1);} 84%{opacity:.55;transform:translate3d(-140px,80px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(-162px,92px,0) scale(1.1);} }
+    @keyframes jhMove6 { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(.3);} 52%{opacity:.9;transform:translate3d(-126px,-72px,0) scale(1);} 84%{opacity:.55;transform:translate3d(-140px,-80px,0) scale(1.05);} 100%{opacity:0;transform:translate3d(-162px,-92px,0) scale(1.1);} }
+    .gu-overlay.playing .spin-jade-out { animation: spOut var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .spin-jade-in  { animation: spIn var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    .gu-overlay.playing .anim-jade { animation: jadeFloat var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes jadeFloat { 0%{opacity:0;transform:translate3d(0,18px,0) scale(.76);} 28%{opacity:1;transform:translate3d(0,0,0) scale(1);} 50%{opacity:1;transform:translate3d(0,-6px,0) scale(1.1);} 84%{opacity:.96;transform:translate3d(0,-4px,0) scale(1.06);} 100%{opacity:0;transform:translate3d(0,-14px,0) scale(1.14);} }
+    .gu-overlay.playing .jade-gloss-sweep { animation: jSweep var(--dur) ease-in-out forwards; }
+    @keyframes jSweep { 0%,18%{transform:translate3d(-90px,0,0) rotate(24deg);opacity:0;} 48%{opacity:.9;} 78%{transform:translate3d(260px,0,0) rotate(24deg);opacity:0;} 100%{opacity:0;} }
+
+    /* #5 Cứ Xỉ Kim Ngô — 3 vết cào răng cưa + rết lao vọt & chân cưa rung */
+    .saw-slash { position:absolute; width:130vmax; height:3.5px; background:linear-gradient(90deg,transparent,#fbbf24 22%,#fff 50%,#f59e0b 78%,transparent); opacity:0; z-index:4; pointer-events:none; }
+    .gu-overlay.playing .sw1 { animation: swCut1 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .sw2 { animation: swCut2 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .sw3 { animation: swCut3 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes swCut1 { 0%,42%{opacity:0;transform:translate3d(0,-26px,0) rotate(-32deg) scaleX(.05);} 48%{opacity:1;transform:translate3d(0,-26px,0) rotate(-32deg) scaleX(1.05);} 72%,100%{opacity:0;transform:translate3d(0,-26px,0) rotate(-32deg) scaleX(1.12);} }
+    @keyframes swCut2 { 0%,45%{opacity:0;transform:rotate(-32deg) scaleX(.05);} 51%{opacity:1;transform:rotate(-32deg) scaleX(1.08) scaleY(1.5);} 74%,100%{opacity:0;transform:rotate(-32deg) scaleX(1.14);} }
+    @keyframes swCut3 { 0%,48%{opacity:0;transform:translate3d(0,26px,0) rotate(-32deg) scaleX(.05);} 54%{opacity:1;transform:translate3d(0,26px,0) rotate(-32deg) scaleX(1.05);} 76%,100%{opacity:0;transform:translate3d(0,26px,0) rotate(-32deg) scaleX(1.12);} }
+    .gu-overlay.playing .spin-saw-out { animation: sawSpinO var(--dur) linear forwards; }
+    .gu-overlay.playing .spin-saw-in  { animation: spIn var(--dur) linear forwards; }
+    @keyframes sawSpinO { 0%{opacity:0;transform:scale(.55) rotate(0);} 24%{opacity:.85;transform:scale(.95) rotate(60deg);} 50%{opacity:1;transform:scale(1.14) rotate(180deg);} 100%{opacity:0;transform:scale(1.36) rotate(360deg);} }
+    .gu-overlay.playing .anim-centipede { animation: cxLunge var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes cxLunge { 0%{opacity:0;transform:translate3d(0,85px,0) scale(.65) rotate(12deg);} 26%{opacity:1;transform:translate3d(0,6px,0) scale(.98) rotate(-4deg);} 42%{opacity:1;transform:translate3d(0,14px,0) scale(.94) rotate(4deg);} 51%{opacity:1;transform:translate3d(0,-16px,0) scale(1.18) rotate(-2deg);} 84%{opacity:.94;transform:translate3d(0,-8px,0) scale(1.08);} 100%{opacity:0;transform:translate3d(0,-30px,0) scale(1.22);} }
+    .gu-overlay.playing .saw-legs-l { animation: legBuzzL var(--dur) linear forwards; }
+    .gu-overlay.playing .saw-legs-r { animation: legBuzzR var(--dur) linear forwards; }
+    @keyframes legBuzzL { 0%,38%{transform:translate3d(0,0,0);} 44%{transform:translate3d(-4px,-2px,0);} 48%{transform:translate3d(3px,2px,0);} 52%{transform:translate3d(-4px,-2px,0);} 56%{transform:translate3d(2px,2px,0);} 64%,100%{transform:translate3d(0,0,0);} }
+    @keyframes legBuzzR { 0%,38%{transform:translate3d(0,0,0);} 44%{transform:translate3d(4px,-2px,0);} 48%{transform:translate3d(-3px,2px,0);} 52%{transform:translate3d(4px,-2px,0);} 56%{transform:translate3d(-2px,2px,0);} 64%,100%{transform:translate3d(0,0,0);} }
+
+    /* #6 Toàn Lực Dĩ Phó Cổ */
+    .gu-overlay.playing .anim-force { animation: riseStd var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes riseStd { 0%{opacity:0;transform:translate3d(0,26px,0) scale(.72);} 24%{opacity:1;transform:translate3d(0,0,0) scale(1);} 40%{opacity:1;transform:translate3d(0,4px,0) scale(.95);} 50%{opacity:1;transform:translate3d(0,-10px,0) scale(1.18);} 82%{opacity:.94;transform:translate3d(0,-8px,0) scale(1.1);} 100%{opacity:0;transform:translate3d(0,-22px,0) scale(1.24);} }
+    .gu-overlay.playing .stage-shake, .gu-overlay.playing .stage-saw-shake { animation: hTremor var(--dur) linear forwards; }
+    @keyframes hTremor { 0%,45%{transform:translate3d(0,0,0);} 47%{transform:translate3d(-4px,3px,0);} 49%{transform:translate3d(4px,-3px,0);} 51%{transform:translate3d(-3px,-2px,0);} 53%{transform:translate3d(2px,2px,0);} 56%,100%{transform:translate3d(0,0,0);} }
+
+    /* #7 Lang Hồn Cổ — Mắt sói sáng trước + Lang Khiếu + 4 vết cào U Hồn */
+    .wolf-claw { position:absolute; width:96vmax; height:4px; background:linear-gradient(90deg,transparent,#0ea5e9 20%,#e0f2fe 50%,#38bdf8 80%,transparent); opacity:0; z-index:4; pointer-events:none; }
+    .gu-overlay.playing .wc1 { animation: wClaw1 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .wc2 { animation: wClaw2 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .wc3 { animation: wClaw3 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    .gu-overlay.playing .wc4 { animation: wClaw4 var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes wClaw1 { 0%,42%{opacity:0;transform:translate3d(0,-36px,0) rotate(-38deg) scaleX(.05);} 48%{opacity:1;transform:translate3d(0,-36px,0) rotate(-38deg) scaleX(1.05);} 72%,100%{opacity:0;transform:translate3d(0,-36px,0) rotate(-38deg) scaleX(1.12);} }
+    @keyframes wClaw2 { 0%,44%{opacity:0;transform:translate3d(0,-12px,0) rotate(-38deg) scaleX(.05);} 50%{opacity:1;transform:translate3d(0,-12px,0) rotate(-38deg) scaleX(1.08) scaleY(1.4);} 74%,100%{opacity:0;transform:translate3d(0,-12px,0) rotate(-38deg) scaleX(1.14);} }
+    @keyframes wClaw3 { 0%,46%{opacity:0;transform:translate3d(0,12px,0) rotate(-38deg) scaleX(.05);} 52%{opacity:1;transform:translate3d(0,12px,0) rotate(-38deg) scaleX(1.08) scaleY(1.4);} 76%,100%{opacity:0;transform:translate3d(0,12px,0) rotate(-38deg) scaleX(1.14);} }
+    @keyframes wClaw4 { 0%,48%{opacity:0;transform:translate3d(0,36px,0) rotate(-38deg) scaleX(.05);} 54%{opacity:1;transform:translate3d(0,36px,0) rotate(-38deg) scaleX(1.05);} 78%,100%{opacity:0;transform:translate3d(0,36px,0) rotate(-38deg) scaleX(1.12);} }
+    .gu-overlay.playing .anim-wolf { animation: wolfHowl var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes wolfHowl { 0%{opacity:0;transform:translate3d(0,22px,0) scale(.76);} 24%{opacity:.92;transform:translate3d(0,4px,0) scale(.96);} 42%{opacity:1;transform:translate3d(0,8px,0) scale(.92);} 51%{opacity:1;transform:translate3d(0,-18px,0) scale(1.24);} 84%{opacity:.92;transform:translate3d(0,-10px,0) scale(1.1);} 100%{opacity:0;transform:translate3d(0,-24px,0) scale(1.24);} }
+
+    /* #8 Định Tiên Du — Cột sáng dịch chuyển không gian + chớp ảnh blink + vỗ cánh thật */
+    .spatial-beam {
+      position:absolute; top:0; bottom:0; width:160px;
+      background:linear-gradient(90deg,transparent,rgba(74,222,128,.22) 30%,rgba(240,253,244,.75) 50%,rgba(74,222,128,.22) 70%,transparent);
+      opacity:0; pointer-events:none; z-index:2;
+    }
+    .gu-overlay.playing .spatial-beam { animation: spBeam var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes spBeam { 0%,40%{opacity:0;transform:scaleX(.08);} 48%{opacity:.95;transform:scaleX(1.25);} 64%{opacity:.28;transform:scaleX(.45);} 80%,100%{opacity:0;transform:scaleX(.05);} }
+    .gu-overlay.playing .anim-teleport { animation: teleBlink var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes teleBlink {
+      0%{opacity:0;transform:translate3d(-36px,20px,0) scale(.72);}
+      24%{opacity:1;transform:translate3d(0,0,0) scale(1);}
+      43%{opacity:1;transform:translate3d(0,-4px,0) scale(.92);}
+      47%{opacity:.12;transform:translate3d(0,-18px,0) scaleX(.35) scaleY(1.35);}
+      53%{opacity:1;transform:translate3d(0,-8px,0) scale(1.2);}
+      84%{opacity:.95;transform:translate3d(0,-6px,0) scale(1.08);}
+      100%{opacity:0;transform:translate3d(24px,-26px,0) scale(1.22);}
+    }
+    .bfly-wing-l { transform-origin:118px 110px; } .bfly-wing-r { transform-origin:122px 110px; }
+    .gu-overlay.playing .bfly-wing-l { animation: bfFlapL var(--dur) ease-in-out forwards; }
+    .gu-overlay.playing .bfly-wing-r { animation: bfFlapR var(--dur) ease-in-out forwards; }
+    @keyframes bfFlapL { 0%,100%{transform:scaleX(1);} 18%{transform:scaleX(.55) rotate(6deg);} 32%{transform:scaleX(1.04) rotate(-4deg);} 48%{transform:scaleX(.42) rotate(8deg);} 62%{transform:scaleX(1.06) rotate(-5deg);} 78%{transform:scaleX(.62) rotate(5deg);} }
+    @keyframes bfFlapR { 0%,100%{transform:scaleX(1);} 18%{transform:scaleX(.55) rotate(-6deg);} 32%{transform:scaleX(1.04) rotate(4deg);} 48%{transform:scaleX(.42) rotate(-8deg);} 62%{transform:scaleX(1.06) rotate(5deg);} 78%{transform:scaleX(.62) rotate(-5deg);} }
+
+    /* #9 Mộng Điệp Tiên Cổ — Bong bóng mộng cảnh + 2 lớp tàn ảnh mộng huyễn */
+    .dream-bubbles { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .dbubble {
+      position:absolute; bottom:-50px; border-radius:50%;
+      background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.75), rgba(232,121,249,.28) 55%, rgba(147,51,234,.08) 100%);
+      border:1px solid rgba(250,232,255,.5); opacity:0;
+    }
+    .gu-overlay.playing .dbubble { animation: dBubRise var(--dur) ease-out forwards; }
+    @keyframes dBubRise { 0%{opacity:0;transform:translate3d(0,0,0) scale(.6);} 24%{opacity:.85;} 86%{opacity:.55;transform:translate3d(var(--bx),-88vh,0) scale(1.1);} 100%{opacity:0;transform:translate3d(var(--bx),-98vh,0) scale(1.2);} }
+    .gu-overlay.playing .anim-dream { animation: dreamFloat var(--dur) ease-in-out forwards; }
+    @keyframes dreamFloat { 0%{opacity:0;transform:translate3d(0,22px,0) scale(.74);} 28%{opacity:1;transform:translate3d(0,0,0) scale(1);} 52%{opacity:1;transform:translate3d(0,-10px,0) scale(1.14);} 84%{opacity:.94;transform:translate3d(0,-4px,0) scale(1.08);} 100%{opacity:0;transform:translate3d(0,-20px,0) scale(1.2);} }
+    .gu-overlay.playing .dream-echo-l { animation: dEchoL var(--dur) ease-in-out forwards; }
+    .gu-overlay.playing .dream-echo-r { animation: dEchoR var(--dur) ease-in-out forwards; }
+    @keyframes dEchoL { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(1);} 52%{opacity:.45;transform:translate3d(-56px,-12px,0) scale(1.16) rotate(-10deg);} 82%,100%{opacity:0;transform:translate3d(-88px,-20px,0) scale(1.24) rotate(-14deg);} }
+    @keyframes dEchoR { 0%,34%{opacity:0;transform:translate3d(0,0,0) scale(1);} 52%{opacity:.45;transform:translate3d(56px,-12px,0) scale(1.16) rotate(10deg);} 82%,100%{opacity:0;transform:translate3d(88px,-20px,0) scale(1.24) rotate(14deg);} }
+    .dream-wing-l { transform-origin:118px 110px; } .dream-wing-r { transform-origin:122px 110px; }
+    .gu-overlay.playing .dream-wing-l { animation: bfFlapL var(--dur) ease-in-out forwards; }
+    .gu-overlay.playing .dream-wing-r { animation: bfFlapR var(--dur) ease-in-out forwards; }
+
+    /* #10 Chử Vận Oa — Nấu luyện khí vận & Bùng cột Long Khí hoàng kim lên trời */
+    .luck-pillar {
+      position:absolute; bottom:46%; width:180px; height:64vh;
+      background:linear-gradient(0deg, rgba(254,240,138,.9) 0%, rgba(234,179,8,.42) 45%, transparent 100%);
+      opacity:0; transform-origin:bottom center; pointer-events:none; z-index:2;
+    }
+    .gu-overlay.playing .luck-pillar { animation: lPillar var(--dur) cubic-bezier(.16,1,.3,1) forwards; }
+    @keyframes lPillar { 0%,44%{opacity:0;transform:scaleY(.08) scaleX(.35);} 54%{opacity:.92;transform:scaleY(1.15) scaleX(1.15);} 82%{opacity:.38;transform:scaleY(1.25) scaleX(.85);} 100%{opacity:0;transform:scaleY(1.3) scaleX(.4);} }
+    .gu-overlay.playing .anim-cauldron { animation: cauldronBoil var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes cauldronBoil {
+      0%{opacity:0;transform:translate3d(0,30px,0) scale(.72);}
+      24%{opacity:1;transform:translate3d(0,0,0) scale(1);}
+      36%{opacity:1;transform:translate3d(-3px,2px,0) scale(.98);}
+      41%{opacity:1;transform:translate3d(3px,-2px,0) scale(.98);}
+      46%{opacity:1;transform:translate3d(-2px,2px,0) scale(.96);}
+      53%{opacity:1;transform:translate3d(0,-12px,0) scale(1.16);}
+      84%{opacity:.96;transform:translate3d(0,-6px,0) scale(1.08);}
+      100%{opacity:0;transform:translate3d(0,-16px,0) scale(1.18);}
+    }
+
+    /* #11 Chí Tôn Tiên Thai Cổ — 10 Tinh Châu Thập Tuyệt quy tụ về Kén Tiên Thai */
+    .ten-orb-wrap { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:2; }
+    .ten-orb {
+      position:absolute; width:12px; height:12px; border-radius:50%;
+      background:radial-gradient(circle, #fff 0%, var(--oc) 62%, transparent 100%);
+      opacity:0;
+    }
+    .gu-overlay.playing .ten-orb { animation: tenConv var(--dur) cubic-bezier(.28,.05,.22,1) forwards; }
+    @keyframes tenConv {
+      0%{opacity:0;transform:rotate(var(--ang)) translate3d(240px,0,0) scale(.5);}
+      18%{opacity:1;transform:rotate(calc(var(--ang) + 40deg)) translate3d(185px,0,0) scale(1.1);}
+      44%{opacity:1;transform:rotate(calc(var(--ang) + 140deg)) translate3d(18px,0,0) scale(.7);}
+      52%{opacity:1;transform:rotate(calc(var(--ang) + 180deg)) translate3d(150px,0,0) scale(1.3);}
+      86%{opacity:.55;transform:rotate(calc(var(--ang) + 230deg)) translate3d(230px,0,0) scale(.9);}
+      100%{opacity:0;transform:rotate(calc(var(--ang) + 260deg)) translate3d(270px,0,0) scale(.4);}
+    }
+    .gu-overlay.playing .anim-sovereign { animation: sovBirth var(--dur) cubic-bezier(.22,1,.36,1) forwards; }
+    @keyframes sovBirth {
+      0%{opacity:0;transform:scale(.58);}
+      26%{opacity:1;transform:scale(.96);}
+      44%{opacity:1;transform:scale(.88);}
+      54%{opacity:1;transform:scale(1.22);}
+      84%{opacity:.96;transform:scale(1.1);}
+      100%{opacity:0;transform:scale(1.28);}
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gu-overlay.playing, .gu-overlay.playing * { animation-duration: 0.28s !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge serif">LTL</div>
+        <div>
+          <div class="brand-title serif">Lý Vân Phong – LTL · 5 Cổ Trùng Còn Lại</div>
+          <div class="brand-sub">Đã chốt 6/11 (Hi Vọng, Toàn Lực, Định Tiên Du, Mộng Điệp, Chử Vận Oa, Chí Tôn) · Còn lại 5 con</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="speedNorm" class="chip-btn active" type="button">Tốc độ chuẩn</button>
+        <button id="speedSlow" class="chip-btn" type="button">Soi chi tiết (×1.5)</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <h1 class="serif">5 Cổ Trùng Còn Lại (lấy từ bộ 11 con vừa làm lại)</h1>
+        <p>
+          Gồm: <strong>Xuân Thu Thiền</strong> (Làm lại đề), <strong>Nguyệt Quang Cổ</strong> (Bậc 2), <strong>Bạch Ngọc Cổ</strong> (Bậc 3), <strong>Cứ Xỉ Kim Ngô</strong> (Bậc 4) và <strong>Lang Hồn Cổ</strong> (Bậc 6). Bạn bấm xem từng con hoặc chiếu lần lượt cả 5 để chốt nốt nhé!
+        </p>
+      </div>
+      <button id="playAllBtn" class="play-all-btn" type="button">▶ Chiếu lần lượt 5 con còn lại</button>
+    </section>
+
+    <section class="gu-grid">
+      
+      <article class="gu-card" data-id="xuan_thu" data-dur="2600" tabindex="0" role="button" aria-label="Xem hiệu ứng Xuân Thu Thiền">
+        <div class="gu-card-top">
+          <span class="gu-num" style="color:#fde047;">#1 · 春秋蝉</span>
+          <span class="gu-badge badge-new">Còn lại</span>
+        </div>
+        <h2 class="serif">Xuân Thu Thiền</h2>
+        <div class="gu-rank">Độc quyền Làm lại đề · Lục Chuyển Trụ Đạo</div>
+        <p class="gu-note">Sóng Quang Âm trôi ngược · Nhật Quỹ xoay ngược chiều kim đồng hồ · Cánh lá rung nhẹ</p>
+        <div class="gu-cta" style="border-color:#fde04755;color:#fde047;">Thúc giục hiệu ứng ▶</div>
+      </article>
+    
+      <article class="gu-card" data-id="nguyet_quang" data-dur="2900" tabindex="0" role="button" aria-label="Xem hiệu ứng Nguyệt Quang Cổ">
+        <div class="gu-card-top">
+          <span class="gu-num" style="color:#7dd3fc;">#3 · 月光蛊</span>
+          <span class="gu-badge badge-new">Còn lại</span>
+        </div>
+        <h2 class="serif">Nguyệt Quang Cổ</h2>
+        <div class="gu-rank">Bậc 2 · Nhất Chuyển Cổ Sư</div>
+        <p class="gu-note">Trăng lưỡi liềm xoay vút 360° · Phóng Nguyệt Nhận chém xoẹt chéo màn hình & 2 vệt trảm quang</p>
+        <div class="gu-cta" style="border-color:#7dd3fc55;color:#7dd3fc;">Thúc giục hiệu ứng ▶</div>
+      </article>
+    
+      <article class="gu-card" data-id="bach_ngoc" data-dur="3000" tabindex="0" role="button" aria-label="Xem hiệu ứng Bạch Ngọc Cổ">
+        <div class="gu-card-top">
+          <span class="gu-num" style="color:#e2f8f5;">#4 · 白玉蛊</span>
+          <span class="gu-badge badge-new">Còn lại</span>
+        </div>
+        <h2 class="serif">Bạch Ngọc Cổ</h2>
+        <div class="gu-rank">Bậc 3 · Nhị Chuyển Cổ Sư</div>
+        <p class="gu-note">Đá cuội bạch ngọc ẩm mượt (không hình sâu bọ) · Ánh ngọc lướt bề mặt · Bung 6 phiến Kết Giới Lục Giác Bất Hoại</p>
+        <div class="gu-cta" style="border-color:#e2f8f555;color:#e2f8f5;">Thúc giục hiệu ứng ▶</div>
+      </article>
+    
+      <article class="gu-card" data-id="cu_xi" data-dur="2900" tabindex="0" role="button" aria-label="Xem hiệu ứng Cứ Xỉ Kim Ngô">
+        <div class="gu-card-top">
+          <span class="gu-num" style="color:#fbbf24;">#5 · 锯齿金蜈</span>
+          <span class="gu-badge badge-new">Còn lại</span>
+        </div>
+        <h2 class="serif">Cứ Xỉ Kim Ngô</h2>
+        <div class="gu-rank">Bậc 4 · Tam Chuyển Cổ Sư</div>
+        <p class="gu-note">Rết vàng uốn trườn vọt lên · Răng cưa bạc rung gầm · 3 vết cào răng cưa rạch lửa & tia lửa kim loại</p>
+        <div class="gu-cta" style="border-color:#fbbf2455;color:#fbbf24;">Thúc giục hiệu ứng ▶</div>
+      </article>
+    
+      <article class="gu-card" data-id="lang_hon" data-dur="3000" tabindex="0" role="button" aria-label="Xem hiệu ứng Lang Hồn Cổ">
+        <div class="gu-card-top">
+          <span class="gu-num" style="color:#38bdf8;">#7 · 狼魂蛊</span>
+          <span class="gu-badge badge-new">Còn lại</span>
+        </div>
+        <h2 class="serif">Lang Hồn Cổ</h2>
+        <div class="gu-rank">Bậc 6 · Ngũ Chuyển Cổ Sư</div>
+        <p class="gu-note">Mắt sói u lam bừng trước trong màn tối · Lang Hồn ngửa đầu gầm hú · 4 vết cào U Hồn & Quỷ Hỏa bay lượn</p>
+        <div class="gu-cta" style="border-color:#38bdf855;color:#38bdf8;">Thúc giục hiệu ứng ▶</div>
+      </article>
+    
+    </section>
+  </main>
+
+  
+    <div id="ov-xuan_thu" class="gu-overlay" style="background:radial-gradient(circle at 50% 46%, #142218 0%, #09110d 50%, #030605 100%);" role="dialog" aria-modal="true" aria-label="Hiệu ứng Xuân Thu Thiền">
+      
+    <div class="river-layer" aria-hidden="true">
+      <div class="river-band wide" style="top:18%;--rx-start:9%;--rx-end:-12%;"></div>
+      <div class="river-band" style="top:31%;--rx-start:-10%;--rx-end:11%;"></div>
+      <div class="river-band wide" style="top:48%;--rx-start:12%;--rx-end:-14%;"></div>
+      <div class="river-band" style="top:65%;--rx-start:-11%;--rx-end:10%;"></div>
+      <div class="river-band wide" style="top:80%;--rx-start:8%;--rx-end:-10%;"></div>
+    </div>
+    <div class="impact-flash flash-xtt"></div>
+    <div class="calligraphy" style="color:#fde68a;text-shadow:0 0 22px rgba(234,179,8,.65);">春秋蝉</div>
+    <div class="ray-wrap">
+      <div class="g-ray ray-out" style="--ang:0deg;--rc:#fef08a;"></div>
+      <div class="g-ray ray-out" style="--ang:45deg;--rc:#bef264;"></div>
+      <div class="g-ray ray-out" style="--ang:90deg;--rc:#fef08a;"></div>
+      <div class="g-ray ray-out" style="--ang:135deg;--rc:#bef264;"></div>
+      <div class="g-ray ray-out" style="--ang:180deg;--rc:#fef08a;"></div>
+      <div class="g-ray ray-out" style="--ang:225deg;--rc:#bef264;"></div>
+      <div class="g-ray ray-out" style="--ang:270deg;--rc:#fef08a;"></div>
+      <div class="g-ray ray-out" style="--ang:315deg;--rc:#bef264;"></div>
+    </div>
+    <span class="g-ember ember-out" style="top:46%;left:48%;--dx:-150px;--dy:-88px;--ec:#facc15;"></span>
+    <span class="g-ember ember-out" style="top:48%;left:52%;--dx:158px;--dy:-84px;--ec:#a3e635;"></span>
+    <span class="g-ember ember-out" style="top:52%;left:47%;--dx:-164px;--dy:74px;--ec:#facc15;"></span>
+    <span class="g-ember ember-out" style="top:53%;left:53%;--dx:154px;--dy:86px;--ec:#a3e635;"></span>
+    <span class="g-ember ember-out" style="top:44%;left:50%;--dx:-26px;--dy:-156px;--ec:#fef08a;"></span>
+    <span class="g-ember ember-out" style="top:54%;left:50%;--dx:32px;--dy:146px;--ec:#fef08a;"></span>
+    <span class="g-ember ember-out" style="top:49%;left:45%;--dx:-186px;--dy:-12px;--ec:#facc15;"></span>
+    <span class="g-ember ember-out" style="top:49%;left:55%;--dx:186px;--dy:14px;--ec:#a3e635;"></span>
+    <div class="g-stage stage-xtt">
+      <div class="g-arena">
+        <div class="g-aura" style="--a1:rgba(254,240,138,.52);--a2:rgba(163,230,53,.24);--a3:rgba(133,77,14,.08);"></div>
+        <div class="shock-ring s1" style="border-color:rgba(254,240,138,.92);"></div>
+        <div class="shock-ring s2" style="border-color:rgba(163,230,53,.8);"></div>
+        <div class="shock-ring s3" style="border-color:rgba(254,252,232,.86);"></div>
+        <svg class="rune-outer spin-rev-out" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="rgba(254,240,138,.52)" stroke-width="1.2" stroke-dasharray="10 6"/>
+          <circle cx="150" cy="150" r="130" stroke="rgba(163,230,53,.48)" stroke-width="1.4"/>
+          <g stroke="rgba(254,240,138,.72)" stroke-width="1.6" stroke-linecap="round">
+            <line x1="150" y1="12" x2="150" y2="26"/><line x1="150" y1="274" x2="150" y2="288"/>
+            <line x1="12" y1="150" x2="26" y2="150"/><line x1="274" y1="150" x2="288" y2="150"/>
+            <line x1="219" y1="30" x2="212" y2="42"/><line x1="270" y1="81" x2="258" y2="88"/>
+            <line x1="270" y1="219" x2="258" y2="212"/><line x1="219" y1="270" x2="212" y2="258"/>
+            <line x1="81" y1="270" x2="88" y2="258"/><line x1="30" y1="219" x2="42" y2="212"/>
+            <line x1="30" y1="81" x2="42" y2="88"/><line x1="81" y1="30" x2="88" y2="42"/>
+          </g>
+          <polygon points="150,24 239,61 276,150 239,239 150,276 61,239 24,150 61,61" stroke="rgba(217,249,157,.4)" stroke-width="1"/>
+        </svg>
+        <svg class="rune-inner spin-rev-in" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="98" stroke="rgba(254,240,138,.62)" stroke-width="1.35"/>
+          <polygon points="110,16 191,158 29,158" stroke="rgba(250,204,21,.55)" stroke-width="1.15"/>
+          <polygon points="110,204 29,62 191,62" stroke="rgba(190,242,100,.5)" stroke-width="1.15"/>
+        </svg>
+        <div class="gu-center anim-xtt" style="filter:drop-shadow(0 12px 24px rgba(163,230,53,.36));">
+          <svg viewBox="0 0 220 260" width="210" height="248" fill="none">
+            <defs>
+              <linearGradient id="xttWood" x1="80" y1="42" x2="145" y2="188" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7c5b37"/><stop offset="45%" stop-color="#4e361f"/><stop offset="100%" stop-color="#191009"/>
+              </linearGradient>
+              <linearGradient id="xttWing" x1="110" y1="78" x2="110" y2="246" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fefce8" stop-opacity=".5"/><stop offset="45%" stop-color="#bef264" stop-opacity=".3"/><stop offset="100%" stop-color="#ca8a04" stop-opacity=".18"/>
+              </linearGradient>
+              <radialGradient id="xttEye" cx="45%" cy="42%" r="58%">
+                <stop offset="0%" stop-color="#fff"/><stop offset="35%" stop-color="#fef08a"/><stop offset="100%" stop-color="#ca8a04"/>
+              </radialGradient>
+            </defs>
+            <g stroke="#d6c7a1" stroke-width="1.35" stroke-linecap="round" opacity=".88">
+              <path d="M88 64 L66 54 L54 44"/><path d="M132 64 L154 54 L166 44"/>
+              <path d="M84 96 L62 114 L46 132"/><path d="M136 96 L158 114 L174 132"/>
+              <path d="M86 126 L62 156 L44 178"/><path d="M134 126 L158 156 L176 178"/>
+            </g>
+            <g stroke="#e7e5d0" stroke-width="1.2" stroke-linecap="round" opacity=".85">
+              <path d="M90 52 C74 52,68 78,60 94 C54 106,44 108,36 104"/>
+              <path d="M130 52 C146 52,152 78,160 94 C166 106,176 108,184 104"/>
+            </g>
+            <path d="M90 116 L130 116 C134 148,128 186,110 212 C92 186,86 148,90 116 Z" fill="url(#xttWood)" stroke="#c7b287" stroke-width="1.15"/>
+            <path d="M88 68 C98 62,122 62,132 68 L134 114 C122 122,98 122,86 114 Z" fill="url(#xttWood)" stroke="#e7d7b1" stroke-width="1.35"/>
+            <path d="M84 56 C98 50,122 50,136 56 L133 72 C120 77,100 77,87 72 Z" fill="#44301c" stroke="#e7d7b1" stroke-width="1.25"/>
+            <g class="gu-seams" stroke="#fde68a" fill="none">
+              <ellipse cx="110" cy="94" rx="15" ry="19" stroke-width=".9"/><ellipse cx="110" cy="94" rx="9" ry="12" stroke-width="1"/><circle cx="110" cy="94" r="2.2" fill="#fef08a"/>
+            </g>
+            <path d="M88 46 C98 38,122 38,132 46 L134 58 C120 62,100 62,86 58 Z" fill="#3a2816" stroke="#e2d1a8" stroke-width="1.2"/>
+            <ellipse cx="88" cy="51" rx="7.6" ry="6.2" transform="rotate(-14 88 51)" fill="url(#xttEye)" stroke="#fefce8" stroke-width="1.1"/>
+            <ellipse cx="132" cy="51" rx="7.6" ry="6.2" transform="rotate(14 132 51)" fill="url(#xttEye)" stroke="#fefce8" stroke-width="1.1"/>
+            <g class="wing-l-xtt">
+              <path d="M90 82 C68 106,52 152,54 202 C56 232,70 250,86 248 C102 246,110 218,110 176 C110 136,102 104,90 82 Z" fill="url(#xttWing)" stroke="#ecfccb" stroke-width="1.6"/>
+              <g class="gu-seams" stroke="#f7fee7" stroke-width=".9">
+                <path d="M90 86 C78 124,72 174,82 242"/><path d="M86 92 C66 130,58 176,66 226"/>
+                <path d="M62 154 C74 148,90 148,104 156"/><path d="M57 182 C72 176,90 176,106 184"/><path d="M59 208 C74 202,90 204,102 212"/>
+              </g>
+            </g>
+            <g class="wing-r-xtt">
+              <path d="M130 82 C152 106,168 152,166 202 C164 232,150 250,134 248 C118 246,110 218,110 176 C110 136,118 104,130 82 Z" fill="url(#xttWing)" stroke="#ecfccb" stroke-width="1.6"/>
+              <g class="gu-seams" stroke="#f7fee7" stroke-width=".9">
+                <path d="M130 86 C142 124,148 174,138 242"/><path d="M134 92 C154 130,162 176,154 226"/>
+                <path d="M158 154 C146 148,130 148,116 156"/><path d="M163 182 C148 176,130 176,114 184"/><path d="M161 208 C146 202,130 204,118 212"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="g-caption">
+        <div class="gu-title" style="color:#fde68a;">Xuân Thu Thiền</div>
+        <div class="gu-quote" style="color:#fefce8;text-shadow:0 0 22px rgba(234,179,8,.6);">“Ngược Dòng Quang Âm · Khởi Lại Thiên Cơ”</div>
+        <div class="gu-sub" style="color:rgba(217,249,157,.82);">Lục Chuyển Trụ Đạo Tiên Cổ · Thập Đại Kỳ Cổ</div>
+      </div>
+    </div>
+    
+      <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+    </div>
+    
+    <div id="ov-nguyet_quang" class="gu-overlay" style="background:radial-gradient(circle at 50% 45%, #0b1e3d 0%, #050d1e 54%, #01040a 100%);" role="dialog" aria-modal="true" aria-label="Hiệu ứng Nguyệt Quang Cổ">
+      
+    <div class="impact-flash flash-moon"></div>
+    <div class="calligraphy" style="color:#e0f2fe;text-shadow:0 0 22px rgba(56,189,248,.72);">月光蛊</div>
+    <div class="slash-scar scar-m1"></div>
+    <div class="slash-scar scar-m2"></div>
+    <svg class="moon-blade" viewBox="0 0 280 280" fill="none">
+      <defs>
+        <linearGradient id="mbGrad" x1="30" y1="20" x2="240" y2="250" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#fff" stop-opacity=".98"/><stop offset="45%" stop-color="#7dd3fc" stop-opacity=".82"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="M52 24 C156 36,232 108,246 218 C202 154,134 106,52 24 Z" fill="url(#mbGrad)"/>
+      <path d="M58 28 C158 46,224 114,240 212" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+    <span class="g-ember shard-fly" style="top:46%;left:52%;--dx:-195px;--dy:92px;--ec:#7dd3fc;"></span>
+    <span class="g-ember shard-fly" style="top:52%;left:48%;--dx:188px;--dy:-96px;--ec:#ffffff;"></span>
+    <span class="g-ember shard-fly" style="top:44%;left:48%;--dx:-150px;--dy:118px;--ec:#bae6fd;"></span>
+    <span class="g-ember shard-fly" style="top:54%;left:52%;--dx:152px;--dy:-116px;--ec:#7dd3fc;"></span>
+    <div class="g-stage stage-shake">
+      <div class="g-arena">
+        <div class="g-aura" style="--a1:rgba(224,242,254,.62);--a2:rgba(56,189,248,.28);--a3:rgba(3,105,161,.08);"></div>
+        <div class="shock-ring s1" style="border-color:rgba(224,242,254,.92);"></div>
+        <div class="shock-ring s2" style="border-color:rgba(56,189,248,.82);"></div>
+        <div class="shock-ring s3" style="border-color:rgba(186,230,253,.85);"></div>
+        <svg class="rune-outer spin-std-out" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="rgba(186,230,253,.48)" stroke-width="1.2" stroke-dasharray="10 6"/>
+          <circle cx="150" cy="150" r="128" stroke="rgba(56,189,248,.52)" stroke-width="1.35"/>
+          <circle cx="150" cy="22" r="5" fill="#e0f2fe"/><circle cx="150" cy="278" r="5" stroke="#bae6fd" stroke-width="1.4"/>
+          <circle cx="278" cy="150" r="4" fill="#7dd3fc"/><circle cx="22" cy="150" r="4" fill="#7dd3fc"/>
+        </svg>
+        <svg class="rune-inner spin-std-in" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="96" stroke="rgba(224,242,254,.62)" stroke-width="1.3"/>
+          <polygon points="110,16 176,44 204,110 176,176 110,204 44,176 16,110 44,44" stroke="rgba(125,211,252,.55)" stroke-width="1.15"/>
+        </svg>
+        <div class="gu-center anim-moon" style="filter:drop-shadow(0 0 24px rgba(56,189,248,.58));">
+          <svg viewBox="0 0 220 220" width="210" height="210" fill="none">
+            <defs>
+              <linearGradient id="nqBody" x1="36" y1="24" x2="184" y2="196" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fff"/><stop offset="35%" stop-color="#e0f2fe"/><stop offset="70%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#0284c7"/>
+              </linearGradient>
+            </defs>
+            <path d="M138 26 C82 28,38 72,38 124 C38 172,80 202,134 196 C158 193,178 181,192 164 C172 172,148 172,128 162 C98 148,84 114,96 80 C104 56,120 38,138 26 Z"
+                  fill="url(#nqBody)" stroke="#f0f9ff" stroke-width="2"/>
+            <g class="gu-seams" stroke="#fff" stroke-linecap="round">
+              <path d="M134 30 C86 44,58 84,62 128 C66 164,102 186,152 182" stroke-width="1.5"/>
+              <path d="M62 106 L86 96"/><path d="M56 136 L86 126"/><path d="M76 168 L106 150"/>
+            </g>
+            <path d="M138 14 L141 24 L151 27 L141 30 L138 40 L135 30 L125 27 L135 24 Z" fill="#fff"/>
+            <path d="M148 92 L151 102 L161 105 L151 108 L148 118 L145 108 L135 105 L145 102 Z" fill="#fff"/>
+          </svg>
+        </div>
+      </div>
+      <div class="g-caption">
+        <div class="gu-title" style="color:#bae6fd;">Nguyệt Quang Cổ</div>
+        <div class="gu-quote" style="color:#f0f9ff;text-shadow:0 0 22px rgba(56,189,248,.7);">“Nguyệt Nhận Phá Không · Nhất Trảm Thanh Phong”</div>
+        <div class="gu-sub" style="color:rgba(186,230,253,.8);">Bậc 2 · Nhất Chuyển Cổ Sư — Bản Mệnh Cổ Nguyệt Gia Tộc</div>
+      </div>
+    </div>
+    
+      <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+    </div>
+    
+    <div id="ov-bach_ngoc" class="gu-overlay" style="background:radial-gradient(circle at 50% 46%, #102428 0%, #071317 52%, #020709 100%);" role="dialog" aria-modal="true" aria-label="Hiệu ứng Bạch Ngọc Cổ">
+      
+    <div class="impact-flash flash-jade"></div>
+    <div class="calligraphy" style="color:#ecfdf5;text-shadow:0 0 22px rgba(153,246,228,.75);">白玉蛊</div>
+
+    <!-- 6 Phiến Khiên Lục Giác Bạch Ngọc bung ra xếp thành Kết Giới Hộ Thân -->
+    <div class="jade-dome-wrap" aria-hidden="true">
+      <svg class="jade-hex jh1" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#ccfbf1" stroke-width="1.8"/></svg>
+      <svg class="jade-hex jh2" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#99f6e4" stroke-width="1.8"/></svg>
+      <svg class="jade-hex jh3" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#ccfbf1" stroke-width="1.8"/></svg>
+      <svg class="jade-hex jh4" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#99f6e4" stroke-width="1.8"/></svg>
+      <svg class="jade-hex jh5" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#ccfbf1" stroke-width="1.8"/></svg>
+      <svg class="jade-hex jh6" viewBox="0 0 120 120" fill="none"><polygon points="60,8 106,34 106,86 60,112 14,86 14,34" fill="rgba(236,253,245,.12)" stroke="#99f6e4" stroke-width="1.8"/></svg>
+    </div>
+
+    <!-- Hạt sương bạch ngọc ôn nhuận -->
+    <span class="g-ember firefly-up" style="top:52%;left:45%;--dx:-120px;--dy:-90px;--ec:#ccfbf1;"></span>
+    <span class="g-ember firefly-up" style="top:52%;left:55%;--dx:125px;--dy:-95px;--ec:#ffffff;"></span>
+    <span class="g-ember firefly-up" style="top:46%;left:50%;--dx:0px;--dy:-150px;--ec:#99f6e4;"></span>
+    <span class="g-ember firefly-up" style="top:56%;left:48%;--dx:-145px;--dy:40px;--ec:#ffffff;"></span>
+    <span class="g-ember firefly-up" style="top:56%;left:52%;--dx:145px;--dy:42px;--ec:#ccfbf1;"></span>
+
+    <div class="g-stage">
+      <div class="g-arena">
+        <div class="g-aura" style="--a1:rgba(255,255,255,.68);--a2:rgba(153,246,228,.3);--a3:rgba(20,184,166,.08);"></div>
+        <div class="shock-ring s1" style="border-color:rgba(255,255,255,.94);border-width:2.5px;"></div>
+        <div class="shock-ring s2" style="border-color:rgba(153,246,228,.85);border-width:2px;"></div>
+        <div class="shock-ring s3" style="border-color:rgba(204,251,241,.82);border-width:1.2px;"></div>
+
+        <!-- Trận Văn Kết Giới Lục Giác Bạch Ngọc -->
+        <svg class="rune-outer spin-jade-out" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="rgba(236,253,245,.55)" stroke-width="1.5"/>
+          <polygon points="150,14 268,82 268,218 150,286 32,218 32,82" stroke="rgba(153,246,228,.68)" stroke-width="1.6" fill="rgba(204,251,241,.03)"/>
+          <polygon points="150,26 257,88 257,212 150,274 43,212 43,88" stroke="rgba(255,255,255,.4)" stroke-width="1" transform="rotate(30 150 150)"/>
+        </svg>
+        <svg class="rune-inner spin-jade-in" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="98" stroke="rgba(255,255,255,.62)" stroke-width="1.3" stroke-dasharray="14 6"/>
+          <polygon points="110,16 192,63 192,157 110,204 28,157 28,63" stroke="rgba(153,246,228,.65)" stroke-width="1.3"/>
+        </svg>
+
+        <!-- VIÊN ĐÁ CUỘI BẠCH NGỌC THƯỢNG HẠNG (tuyệt đối không mang hình hài sâu bọ) -->
+        <div class="gu-center anim-jade" style="filter:drop-shadow(0 14px 28px rgba(153,246,228,.45));">
+          <svg viewBox="0 0 220 240" width="206" height="224" fill="none">
+            <defs>
+              <radialGradient id="jadeStone" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="32%" stop-color="#f5fffe"/>
+                <stop offset="68%" stop-color="#d5f3ef"/>
+                <stop offset="92%" stop-color="#99d5ce"/>
+                <stop offset="100%" stop-color="#5e9e97"/>
+              </radialGradient>
+              <linearGradient id="jadeSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+                <stop offset="48%" stop-color="#ffffff" stop-opacity=".92"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+              </linearGradient>
+              <clipPath id="pebbleClip">
+                <path d="M110 34 C156 34,178 78,174 130 C170 182,144 212,110 212 C76 212,50 182,46 130 C42 78,64 34,110 34 Z"/>
+              </clipPath>
+            </defs>
+            <!-- Quầng sáng ôn nhuận ôm viên ngọc -->
+            <ellipse cx="110" cy="124" rx="82" ry="96" fill="rgba(204,251,241,.18)"/>
+            <!-- Thân đá cuội bầu dục trắng ẩm mượt -->
+            <path d="M110 34 C156 34,178 78,174 130 C170 182,144 212,110 212 C76 212,50 182,46 130 C42 78,64 34,110 34 Z"
+                  fill="url(#jadeStone)" stroke="#ffffff" stroke-width="2.2"/>
+            <!-- Vân mạch ngọc thiên nhiên mờ ảo bên trong -->
+            <g class="gu-seams" stroke="#99f6e4" stroke-linecap="round" fill="none" clip-path="url(#pebbleClip)">
+              <path d="M68 92 C92 104,116 96,154 78" stroke-width="1.4" opacity=".7"/>
+              <path d="M56 146 C94 136,126 148,164 136" stroke-width="1.2" opacity=".65"/>
+              <path d="M84 184 C108 176,128 182,148 170" stroke-width="1.1" opacity=".55"/>
+              <!-- Ấn ký hộ thân ẩn trong lõi ngọc -->
+              <polygon points="110,74 148,96 148,140 110,162 72,140 72,96" stroke="#ffffff" stroke-width="1.3" opacity=".85"/>
+              <circle cx="110" cy="118" r="14" stroke="#ffffff" stroke-width="1.1" opacity=".8"/>
+            </g>
+            <!-- Làn bóng ánh ngọc quét mượt qua mặt đá cuội -->
+            <g clip-path="url(#pebbleClip)">
+              <rect class="jade-gloss-sweep" x="-40" y="10" width="60" height="230" fill="url(#jadeSheen)" transform="rotate(24 110 120)"/>
+            </g>
+            <!-- Điểm sáng ẩm mượt đặc trưng ngọc thượng hạng -->
+            <ellipse cx="86" cy="74" rx="18" ry="10" transform="rotate(-28 86 74)" fill="#ffffff" opacity=".82"/>
+            <ellipse cx="142" cy="176" rx="10" ry="5" transform="rotate(-30 142 176)" fill="#ffffff" opacity=".42"/>
+          </svg>
+        </div>
+      </div>
+      <div class="g-caption">
+        <div class="gu-title" style="color:#ccfbf1;">Bạch Ngọc Cổ</div>
+        <div class="gu-quote" style="color:#f0fdfa;text-shadow:0 0 22px rgba(153,246,228,.7);">“Bạch Ngọc Hộ Thân · Vạn Kiếp Bất Hoại”</div>
+        <div class="gu-sub" style="color:rgba(204,251,241,.82);">Bậc 3 · Nhị Chuyển Cổ Sư — Đá Cuội Bạch Ngọc Hộ Thân</div>
+      </div>
+    </div>
+    
+      <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+    </div>
+    
+    <div id="ov-cu_xi" class="gu-overlay" style="background:radial-gradient(circle at 50% 46%, #241706 0%, #110a03 52%, #050301 100%);" role="dialog" aria-modal="true" aria-label="Hiệu ứng Cứ Xỉ Kim Ngô">
+      
+    <div class="impact-flash flash-gold"></div>
+    <div class="calligraphy" style="color:#fde68a;text-shadow:0 0 22px rgba(245,158,11,.78);">锯齿金蜈</div>
+
+    <!-- 3 Vết Cào Răng Cưa Kim Thiết rạch chéo màn hình -->
+    <div class="saw-slash sw1"></div>
+    <div class="saw-slash sw2"></div>
+    <div class="saw-slash sw3"></div>
+
+    <!-- Tia lửa kim loại bắn tung tóe như máy cưa -->
+    <span class="g-ember spark-metal" style="top:46%;left:48%;--dx:-210px;--dy:-110px;--ec:#fef08a;"></span>
+    <span class="g-ember spark-metal" style="top:48%;left:52%;--dx:220px;--dy:-96px;--ec:#fbbf24;"></span>
+    <span class="g-ember spark-metal" style="top:52%;left:47%;--dx:-195px;--dy:94px;--ec:#ffffff;"></span>
+    <span class="g-ember spark-metal" style="top:53%;left:53%;--dx:205px;--dy:104px;--ec:#f59e0b;"></span>
+    <span class="g-ember spark-metal" style="top:45%;left:50%;--dx:-44px;--dy:-180px;--ec:#fef08a;"></span>
+    <span class="g-ember spark-metal" style="top:55%;left:50%;--dx:52px;--dy:175px;--ec:#fbbf24;"></span>
+
+    <div class="g-stage stage-saw-shake">
+      <div class="g-arena">
+        <div class="g-aura" style="--a1:rgba(254,240,138,.56);--a2:rgba(245,158,11,.28);--a3:rgba(146,64,14,.1);"></div>
+        <div class="shock-ring s1" style="border-color:rgba(254,240,138,.95);"></div>
+        <div class="shock-ring s2" style="border-color:rgba(245,158,11,.85);"></div>
+        <div class="shock-ring s3" style="border-color:rgba(226,232,240,.85);"></div>
+
+        <!-- Vòng Bánh Răng Cưa Kim Đạo xoay gầm -->
+        <svg class="rune-outer spin-saw-out" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="rgba(251,191,36,.65)" stroke-width="2" stroke-dasharray="14 6"/>
+          <circle cx="150" cy="150" r="128" stroke="rgba(226,232,240,.55)" stroke-width="1.3"/>
+          <polygon points="150,12 164,34 190,18 196,44 226,38 222,64 252,70 238,94 266,110 244,128 268,150 244,172 266,190 238,206 252,230 222,236 226,262 196,256 190,282 164,266 150,288 136,266 110,282 104,256 74,262 78,236 48,230 62,206 34,190 56,172 32,150 56,128 34,110 62,94 48,70 78,64 74,38 104,44 110,18 136,34"
+                   stroke="rgba(253,224,71,.52)" stroke-width="1.2" fill="none"/>
+        </svg>
+        <svg class="rune-inner spin-saw-in" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="96" stroke="rgba(245,158,11,.65)" stroke-width="1.4"/>
+          <polygon points="110,16 192,156 28,156" stroke="rgba(254,240,138,.6)" stroke-width="1.2"/>
+          <polygon points="110,204 28,64 192,64" stroke="rgba(226,232,240,.55)" stroke-width="1.2"/>
+        </svg>
+
+        <!-- CỨ XỈ KIM NGÔ — RẾT VÀNG GIÁP ĐỒNG & HAI HÀNG CHÂN RĂNG CƯA BẠC -->
+        <div class="gu-center anim-centipede" style="filter:drop-shadow(0 12px 24px rgba(245,158,11,.48));">
+          <svg viewBox="0 0 220 260" width="210" height="248" fill="none">
+            <defs>
+              <linearGradient id="cxGold" x1="70" y1="20" x2="150" y2="240" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/><stop offset="32%" stop-color="#eab308"/><stop offset="72%" stop-color="#92400e"/><stop offset="100%" stop-color="#451a03"/>
+              </linearGradient>
+              <linearGradient id="cxSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#475569"/>
+              </linearGradient>
+            </defs>
+            <!-- Hai hàng chân răng cưa bạc loáng rung sắc (trái & phải) -->
+            <g class="saw-legs-l" fill="url(#cxSilver)" stroke="#f8fafc" stroke-width=".9">
+              <polygon points="94,70 52,58 72,78"/><polygon points="88,92 44,84 66,102"/>
+              <polygon points="86,114 42,110 64,126"/><polygon points="90,136 46,136 68,150"/>
+              <polygon points="96,158 54,162 76,174"/><polygon points="102,180 62,188 84,198"/>
+              <polygon points="106,202 70,214 92,220"/>
+            </g>
+            <g class="saw-legs-r" fill="url(#cxSilver)" stroke="#f8fafc" stroke-width=".9">
+              <polygon points="126,70 168,58 148,78"/><polygon points="124,92 168,84 146,102"/>
+              <polygon points="122,114 166,110 144,126"/><polygon points="126,136 170,136 148,150"/>
+              <polygon points="132,158 174,162 152,174"/><polygon points="136,180 176,188 154,198"/>
+              <polygon points="134,202 170,214 148,220"/>
+            </g>
+            <!-- Cặp càng kìm khổng lồ trên đầu -->
+            <path d="M98 54 C80 34,82 14,104 10 C96 22,98 34,106 46 Z" fill="url(#cxSilver)" stroke="#fef08a" stroke-width="1.2"/>
+            <path d="M122 54 C140 34,138 14,116 10 C124 22,122 34,114 46 Z" fill="url(#cxSilver)" stroke="#fef08a" stroke-width="1.2"/>
+            <!-- 9 đốt giáp vàng uốn lượn chữ S uy lực -->
+            <g fill="url(#cxGold)" stroke="#fef08a" stroke-width="1.35">
+              <ellipse cx="110" cy="56" rx="22" ry="15"/>
+              <ellipse cx="106" cy="78" rx="21" ry="13"/>
+              <ellipse cx="104" cy="100" rx="21" ry="13"/>
+              <ellipse cx="106" cy="122" rx="21" ry="13"/>
+              <ellipse cx="112" cy="144" rx="21" ry="13"/>
+              <ellipse cx="118" cy="166" rx="20" ry="13"/>
+              <ellipse cx="120" cy="188" rx="18" ry="12"/>
+              <ellipse cx="116" cy="210" rx="15" ry="11"/>
+              <path d="M104 220 L114 248 L124 220 Z"/>
+            </g>
+            <!-- Mắt đỏ hung hãn & đường sống lưng phát kim quang -->
+            <circle cx="99" cy="52" r="3.2" fill="#ef4444" stroke="#fef08a" stroke-width=".9"/>
+            <circle cx="121" cy="52" r="3.2" fill="#ef4444" stroke="#fef08a" stroke-width=".9"/>
+            <path class="gu-seams" d="M110 48 C102 86,102 122,114 156 C122 182,118 210,114 242" stroke="#fef9c3" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="g-caption">
+        <div class="gu-title" style="color:#fde68a;">Cứ Xỉ Kim Ngô</div>
+        <div class="gu-quote" style="color:#fffbeb;text-shadow:0 0 22px rgba(245,158,11,.72);">“Kim Xỉ Phá Giáp · Xuyên Thạch Đoạn Kim”</div>
+        <div class="gu-sub" style="color:rgba(254,240,138,.82);">Bậc 4 · Tam Chuyển Cổ Sư — Kim Đạo Hoang Cổ Thanh Mao Sơn</div>
+      </div>
+    </div>
+    
+      <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+    </div>
+    
+    <div id="ov-lang_hon" class="gu-overlay" style="background:radial-gradient(circle at 50% 46%, #071a2e 0%, #030c18 52%, #010409 100%);" role="dialog" aria-modal="true" aria-label="Hiệu ứng Lang Hồn Cổ">
+      
+    <div class="impact-flash flash-wolf"></div>
+    <div class="calligraphy" style="color:#7dd3fc;text-shadow:0 0 24px rgba(14,165,233,.8);">狼魂蛊</div>
+
+    <!-- 4 Vết Cào U Hồn song song rạch màn đêm -->
+    <div class="wolf-claw wc1"></div>
+    <div class="wolf-claw wc2"></div>
+    <div class="wolf-claw wc3"></div>
+    <div class="wolf-claw wc4"></div>
+
+    <!-- 8 Ngọn Quỷ Hỏa Hồn Đạo lượn lên -->
+    <span class="g-ember wisp-float" style="top:58%;left:42%;--dx:-140px;--dy:-150px;--ec:#38bdf8;"></span>
+    <span class="g-ember wisp-float" style="top:58%;left:58%;--dx:148px;--dy:-145px;--ec:#22d3ee;"></span>
+    <span class="g-ember wisp-float" style="top:54%;left:46%;--dx:-185px;--dy:-70px;--ec:#7dd3fc;"></span>
+    <span class="g-ember wisp-float" style="top:54%;left:54%;--dx:185px;--dy:-68px;--ec:#38bdf8;"></span>
+    <span class="g-ember wisp-float" style="top:46%;left:50%;--dx:-32px;--dy:-180px;--ec:#e0f2fe;"></span>
+    <span class="g-ember wisp-float" style="top:46%;left:50%;--dx:38px;--dy:-176px;--ec:#22d3ee;"></span>
+
+    <div class="g-stage stage-shake">
+      <div class="g-arena">
+        <div class="g-aura" style="--a1:rgba(125,211,252,.55);--a2:rgba(14,165,233,.28);--a3:rgba(30,58,138,.12);"></div>
+        <!-- Sóng âm lang khiếu -->
+        <div class="shock-ring s1 howl-ring" style="border-color:rgba(125,211,252,.94);"></div>
+        <div class="shock-ring s2 howl-ring" style="border-color:rgba(34,211,238,.82);"></div>
+        <div class="shock-ring s3 howl-ring" style="border-color:rgba(224,242,254,.84);"></div>
+
+        <svg class="rune-outer spin-std-out" viewBox="0 0 300 300" fill="none">
+          <circle cx="150" cy="150" r="142" stroke="rgba(56,189,248,.52)" stroke-width="1.3" stroke-dasharray="12 6"/>
+          <polygon points="150,18 242,58 282,150 242,242 150,282 58,242 18,150 58,58" stroke="rgba(34,211,238,.55)" stroke-width="1.2"/>
+        </svg>
+        <svg class="rune-inner spin-std-in" viewBox="0 0 220 220" fill="none">
+          <circle cx="110" cy="110" r="96" stroke="rgba(186,230,253,.58)" stroke-width="1.3"/>
+          <polygon points="110,16 190,156 30,156" stroke="rgba(56,189,248,.65)" stroke-width="1.2"/>
+        </svg>
+
+        <!-- HỒN ẢNH LANG VƯƠNG BẮC NGUYÊN -->
+        <div class="gu-center anim-wolf" style="filter:drop-shadow(0 0 26px rgba(56,189,248,.62));">
+          <svg viewBox="0 0 220 240" width="210" height="228" fill="none">
+            <defs>
+              <linearGradient id="wolfSoul" x1="110" y1="20" x2="110" y2="225" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#e0f2fe"/><stop offset="35%" stop-color="#38bdf8"/><stop offset="75%" stop-color="#1d4ed8" stop-opacity=".85"/><stop offset="100%" stop-color="#0f172a" stop-opacity=".35"/>
+              </linearGradient>
+            </defs>
+            <!-- Bờm hồn diễm bốc cháy hai bên -->
+            <path d="M110 222 C60 202,28 158,34 102 L58 118 L48 64 L82 88 L72 34 L110 68 L148 34 L138 88 L172 64 L162 118 L186 102 C192 158,160 202,110 222 Z"
+                  fill="url(#wolfSoul)" opacity=".42"/>
+            <!-- Đầu Lang Vương sắc cạnh uy nghi -->
+            <path d="M74 36 L94 76 L110 66 L126 76 L146 36 L154 92 L170 116 L152 146 L142 184 L110 212 L78 184 L68 146 L50 116 L66 92 Z"
+                  fill="url(#wolfSoul)" stroke="#e0f2fe" stroke-width="1.7" stroke-linejoin="round"/>
+            <!-- Nếp giáp trán & mõm sói -->
+            <path class="gu-seams" d="M110 68 L110 182 M78 112 L110 132 L142 112 M86 164 L110 176 L134 164" stroke="#f0f9ff" stroke-width="1.5" stroke-linecap="round"/>
+            <!-- Nanh sói -->
+            <polygon points="94,174 100,196 106,178" fill="#ffffff"/>
+            <polygon points="126,174 120,196 114,178" fill="#ffffff"/>
+            <!-- Cặp mắt sói u lam bừng sáng rực trước tiên! -->
+            <g class="wolf-eyes">
+              <polygon points="74,108 98,116 86,124" fill="#ffffff" stroke="#22d3ee" stroke-width="1.2"/>
+              <polygon points="146,108 122,116 134,124" fill="#ffffff" stroke="#22d3ee" stroke-width="1.2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="g-caption">
+        <div class="gu-title" style="color:#7dd3fc;">Lang Hồn Cổ</div>
+        <div class="gu-quote" style="color:#f0f9ff;text-shadow:0 0 24px rgba(56,189,248,.75);">“Bách Lang Khiếu Nguyệt · Nhất Hồn Trấn Sơn Hà”</div>
+        <div class="gu-sub" style="color:rgba(125,211,252,.82);">Bậc 6 · Ngũ Chuyển Cổ Sư — Hồn Đạo Bắc Nguyên Lang Vương</div>
+      </div>
+    </div>
+    
+      <div class="skip-hint">Chạm bất kỳ đâu để bỏ qua</div>
+    </div>
+    
+
+  <script>
+    (function () {
+      let slowFactor = 1;
+      let activeOverlay = null;
+      let activeTimer = null;
+      let queue = [];
+
+      const speedNorm = document.getElementById('speedNorm');
+      const speedSlow = document.getElementById('speedSlow');
+      const playAllBtn = document.getElementById('playAllBtn');
+
+      function stopCurrent(clearQueue) {
+        if (activeTimer) { clearTimeout(activeTimer); activeTimer = null; }
+        if (activeOverlay) { activeOverlay.classList.remove('playing'); activeOverlay = null; }
+        if (clearQueue) queue = [];
+      }
+
+      function playGu(id, baseDur) {
+        stopCurrent(false);
+        const ov = document.getElementById('ov-' + id);
+        if (!ov) return;
+        const durMs = Math.round(baseDur * slowFactor);
+        document.documentElement.style.setProperty('--dur', (durMs / 1000) + 's');
+        activeOverlay = ov;
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            ov.classList.add('playing');
+            activeTimer = setTimeout(() => {
+              ov.classList.remove('playing');
+              activeOverlay = null;
+              if (queue.length > 0) {
+                const next = queue.shift();
+                setTimeout(() => playGu(next.id, next.dur), 220);
+              }
+            }, durMs);
+          });
+        });
+      }
+
+      document.querySelectorAll('.gu-card').forEach(card => {
+        const run = () => {
+          queue = [];
+          playGu(card.dataset.id, Number(card.dataset.dur));
+        };
+        card.addEventListener('click', run);
+        card.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); run(); }
+        });
+      });
+
+      document.querySelectorAll('.gu-overlay').forEach(ov => {
+        ov.addEventListener('click', () => stopCurrent(true));
+      });
+
+      playAllBtn.addEventListener('click', () => {
+        queue = [{ id: 'xuan_thu', dur: 2600 }, { id: 'nguyet_quang', dur: 2900 }, { id: 'bach_ngoc', dur: 3000 }, { id: 'cu_xi', dur: 2900 }, { id: 'lang_hon', dur: 3000 }];
+        const first = queue.shift();
+        playGu(first.id, first.dur);
+      });
+
+      speedNorm.addEventListener('click', () => {
+        slowFactor = 1;
+        speedNorm.classList.add('active');
+        speedSlow.classList.remove('active');
+      });
+      speedSlow.addEventListener('click', () => {
+        slowFactor = 1.5;
+        speedSlow.classList.add('active');
+        speedNorm.classList.remove('active');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -993,9 +993,10 @@
 
 .hub-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
 }
 
 .hub-title {
@@ -4280,7 +4281,8 @@ dialog.app-dialog.gu-breakthrough-dialog {
 }
 
 @media print {
-  .mobile-rank-strip {
+  .mobile-rank-strip,
+  .cicada-overlay {
     display: none !important;
   }
   .gu-frame {
@@ -4296,13 +4298,15 @@ dialog.app-dialog.gu-breakthrough-dialog {
   }
 }
 
-/* ==================== XUÂN THU THIỀN · NGHỊCH CHUYỂN QUANG ÂM ==================== */
+/* =========================================================
+   XUÂN THU THIỀN OVERLAY ANIMATION (SVG + CSS thuần)
+   ========================================================= */
 .cicada-overlay {
-  --dur: 2.6s;
+  --cicada-dur: 2.6s;
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   background: radial-gradient(circle at 50% 48%, #0e1a2b 0%, #050911 58%, #020408 100%);
@@ -4312,7 +4316,8 @@ dialog.app-dialog.gu-breakthrough-dialog {
 }
 
 .cicada-overlay.playing {
-  animation: cicadaOverlayLife var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  display: flex;
+  animation: cicadaOverlayLife var(--cicada-dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes cicadaOverlayLife {
@@ -4322,14 +4327,14 @@ dialog.app-dialog.gu-breakthrough-dialog {
   100% { opacity: 0; }
 }
 
-.river-layer {
+.cicada-river-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
 }
 
-.river-svg {
+.cicada-river-svg {
   position: absolute;
   inset: 0;
   width: 140%;
@@ -4338,20 +4343,20 @@ dialog.app-dialog.gu-breakthrough-dialog {
   opacity: 0.72;
 }
 
-.cicada-overlay.playing .river-track-1 {
-  animation: cicadaRiverFlowReverse var(--dur) cubic-bezier(0.55, 0.05, 0.35, 1) forwards;
+.cicada-overlay.playing .cicada-river-track-1 {
+  animation: cicadaRiverReverse var(--cicada-dur) cubic-bezier(0.55, 0.05, 0.35, 1) forwards;
 }
-.cicada-overlay.playing .river-track-2 {
-  animation: cicadaRiverFlowReverseFast var(--dur) cubic-bezier(0.6, 0.04, 0.25, 1) forwards;
+.cicada-overlay.playing .cicada-river-track-2 {
+  animation: cicadaRiverReverseFast var(--cicada-dur) cubic-bezier(0.6, 0.04, 0.25, 1) forwards;
 }
 
-@keyframes cicadaRiverFlowReverse {
+@keyframes cicadaRiverReverse {
   0%   { transform: translateX(6%); opacity: 0.15; }
   38%  { transform: translateX(-2%); opacity: 0.65; }
   72%  { transform: translateX(-18%); opacity: 0.95; }
   100% { transform: translateX(-28%); opacity: 0; }
 }
-@keyframes cicadaRiverFlowReverseFast {
+@keyframes cicadaRiverReverseFast {
   0%   { transform: translateX(10%); opacity: 0.1; }
   38%  { transform: translateX(0%); opacity: 0.5; }
   72%  { transform: translateX(-24%); opacity: 0.9; }
@@ -4364,7 +4369,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   right: max(7%, 24px);
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-family: var(--font-serif), 'Songti SC', 'SimSun', serif;
+  font-family: 'Noto Serif', 'Songti SC', 'SimSun', serif;
   font-size: clamp(26px, 4.5vw, 44px);
   letter-spacing: 0.22em;
   color: #d9b56c;
@@ -4373,7 +4378,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   pointer-events: none;
 }
 .cicada-overlay.playing .cicada-calligraphy {
-  animation: cicadaCalligraphyFade var(--dur) ease-in-out forwards;
+  animation: cicadaCalligraphyFade var(--cicada-dur) ease-in-out forwards;
 }
 @keyframes cicadaCalligraphyFade {
   0%   { opacity: 0; transform: translateY(-10px); }
@@ -4392,9 +4397,9 @@ dialog.app-dialog.gu-breakthrough-dialog {
   pointer-events: none;
 }
 .cicada-overlay.playing .cicada-burst-core {
-  animation: cicadaBurstCoreAnim var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cicadaBurstCore var(--cicada-dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-@keyframes cicadaBurstCoreAnim {
+@keyframes cicadaBurstCore {
   0%, 42% { opacity: 0; transform: scale(0.3); }
   56%     { opacity: 0.95; transform: scale(14); }
   76%     { opacity: 0.5; transform: scale(34); }
@@ -4411,15 +4416,15 @@ dialog.app-dialog.gu-breakthrough-dialog {
   opacity: 0;
   pointer-events: none;
 }
-.cicada-shockwave-ring.ring-2 {
+.cicada-shockwave-ring.cicada-ring-2 {
   border-color: rgba(160, 233, 248, 0.85);
   border-width: 1.5px;
 }
-.cicada-overlay.playing .cicada-shockwave-ring.ring-1 {
-  animation: cicadaShockwave1 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.cicada-overlay.playing .cicada-shockwave-ring.cicada-ring-1 {
+  animation: cicadaShockwave1 var(--cicada-dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-.cicada-overlay.playing .cicada-shockwave-ring.ring-2 {
-  animation: cicadaShockwave2 var(--dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.cicada-overlay.playing .cicada-shockwave-ring.cicada-ring-2 {
+  animation: cicadaShockwave2 var(--cicada-dur) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes cicadaShockwave1 {
   0%, 44% { opacity: 0; transform: scale(0.35); }
@@ -4442,7 +4447,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   pointer-events: none;
 }
 .cicada-overlay.playing .cicada-screen-flash {
-  animation: cicadaFlashPeak var(--dur) ease-out forwards;
+  animation: cicadaFlashPeak var(--cicada-dur) ease-out forwards;
 }
 @keyframes cicadaFlashPeak {
   0%, 46% { opacity: 0; }
@@ -4458,7 +4463,6 @@ dialog.app-dialog.gu-breakthrough-dialog {
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  padding: 0 18px;
   pointer-events: none;
 }
 
@@ -4470,7 +4474,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
 }
 
 .cicada-overlay.playing .cicada-svg {
-  animation: cicadaMotion var(--dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cicadaMotion var(--cicada-dur) cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes cicadaMotion {
   0%   { opacity: 0; transform: scale(0.86) translateY(10px); }
@@ -4485,7 +4489,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   filter: drop-shadow(0 0 8px #facc15) drop-shadow(0 0 16px #fde047);
 }
 .cicada-overlay.playing .cicada-eye {
-  animation: cicadaEyeGlow var(--dur) ease-in-out forwards;
+  animation: cicadaEyeGlow var(--cicada-dur) ease-in-out forwards;
 }
 @keyframes cicadaEyeGlow {
   0%   { opacity: 0; }
@@ -4494,15 +4498,13 @@ dialog.app-dialog.gu-breakthrough-dialog {
   100% { opacity: 0.7; }
 }
 
-.cicada-svg .wing-left,
-.cicada-svg .wing-right {
-  transform-origin: 120px 104px;
+.cicada-wing-left { transform-origin: 120px 104px; }
+.cicada-wing-right { transform-origin: 120px 104px; }
+.cicada-overlay.playing .cicada-wing-left {
+  animation: cicadaWingBuzzLeft var(--cicada-dur) ease-in-out forwards;
 }
-.cicada-overlay.playing .wing-left {
-  animation: cicadaWingBuzzLeft var(--dur) ease-in-out forwards;
-}
-.cicada-overlay.playing .wing-right {
-  animation: cicadaWingBuzzRight var(--dur) ease-in-out forwards;
+.cicada-overlay.playing .cicada-wing-right {
+  animation: cicadaWingBuzzRight var(--cicada-dur) ease-in-out forwards;
 }
 @keyframes cicadaWingBuzzLeft {
   0%, 22% { transform: rotate(0deg); }
@@ -4526,7 +4528,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   opacity: 0;
 }
 .cicada-overlay.playing .cicada-caption {
-  animation: cicadaCaptionLife var(--dur) ease-out forwards;
+  animation: cicadaCaptionLife var(--cicada-dur) ease-out forwards;
 }
 @keyframes cicadaCaptionLife {
   0%, 24% { opacity: 0; transform: translateY(8px); }
@@ -4535,7 +4537,7 @@ dialog.app-dialog.gu-breakthrough-dialog {
   100%    { opacity: 0; transform: translateY(-6px); }
 }
 .cicada-caption-main {
-  font-family: var(--font-serif);
+  font-family: 'Noto Serif', Georgia, serif;
   font-size: clamp(16px, 2.8vw, 22px);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -4552,14 +4554,14 @@ dialog.app-dialog.gu-breakthrough-dialog {
 
 .cicada-skip-hint {
   position: absolute;
-  bottom: calc(22px + env(safe-area-inset-bottom));
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.48);
   letter-spacing: 0.04em;
-  white-space: nowrap;
   z-index: 4;
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4568,11 +4570,4 @@ dialog.app-dialog.gu-breakthrough-dialog {
     animation-duration: 0.25s !important;
   }
 }
-
-@media print {
-  .cicada-overlay {
-    display: none !important;
-  }
-}
-
 

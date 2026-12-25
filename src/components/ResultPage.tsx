@@ -315,6 +315,18 @@ export function ResultPage({
         <div className="w-full min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1.5 justify-center md:justify-start">
             <span className={`chip ${tier.chipClass}`}>{tier.label}</span>
+            {graded.maxScore >= 150 && graded.totalPts >= 150 && (
+              <span
+                className="chip"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(244, 214, 134, 0.3), rgba(0, 61, 142, 0.14))',
+                  border: '1px solid rgba(217, 155, 42, 0.72)',
+                  color: 'var(--pri)',
+                }}
+              >
+                ★ Vĩnh Sinh · 150/150
+              </span>
+            )}
             <span className="chip chip-butter">
               Hoàn hảo {graded.fullCorrectQs}/{qs.length} câu
             </span>
